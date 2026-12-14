@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
 import { notFound } from 'next/navigation';
+import { Analytics } from '@vercel/analytics/next';
 
 import AssistantLauncher from '@/components/assistant/AssistantLauncher';
 import ClickTracker from '@/components/ClickTracker';
@@ -88,6 +89,7 @@ export default async function RootLayout({
           </SoundProvider>
         </LocaleProvider>
         <ServiceWorker />
+        <Analytics />
       </body>
     </html>
   );
