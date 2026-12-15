@@ -65,6 +65,9 @@ export default function MobileMenu({ tone = 'dark' }: { tone?: 'dark' | 'light' 
             <a href={lp('/guides')} className={`${link} border-t border-sand-200`}>
               {t.guides}
             </a>
+            <a href={lp('/offre-tourist')} className={`${link} border-t border-sand-200`}>
+              {t.touristOffer}
+            </a>
             <a href={lp('/pratique')} className={`${link} border-t border-sand-200`}>
               {t.practical}
             </a>
