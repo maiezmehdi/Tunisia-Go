@@ -9,7 +9,7 @@ import { TOURIST_PROFILE_URL } from '@/lib/touristOffer';
 /** "Created with love by Mehdi Maiez", then the site's small links in a wrapping row. */
 export default function MadeBy({ tone = 'dark', className = '' }: { tone?: 'dark' | 'light'; className?: string }) {
   const lp = useLocalePath();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const text = tone === 'light' ? 'text-cream/50' : 'text-charcoal-300';
   const link =
     tone === 'light'
@@ -108,7 +108,7 @@ export default function MadeBy({ tone = 'dark', className = '' }: { tone?: 'dark
           </button>
         </li>
       </ul>
-      <TouristBadge tone={tone} className="mt-4" />
+      <TouristBadge tone={tone} lang={locale} className="mt-4" />
     </div>
   );
 }
