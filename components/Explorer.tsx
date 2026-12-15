@@ -271,6 +271,7 @@ export default function Explorer({
             selectedId={selectedId}
             itinerary={itinerary}
             onSelect={handleSelect}
+            onMapClick={selectedId ? handleClose : undefined}
             layoutKey={viewMode}
           />
 

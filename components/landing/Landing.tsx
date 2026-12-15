@@ -75,6 +75,9 @@ export default function Landing({ photos }: LandingProps) {
   const vignettes = ATLAS[locale]
     .map((v) => ({ ...v, place: catalog.placeById[v.id], photo: use(v.id) }))
     .filter((v): v is typeof v & { place: Place } => !!v.place);
+  // A vignette without a photo is only a beige card with a name: leave it out when enough others have one.
+  const illustrated = vignettes.filter((v) => v.photo);
+  const atlasVignettes = illustrated.length >= 6 ? illustrated : vignettes;
 
   return (
     <div lang={locale} className="bg-cream text-charcoal">
@@ -82,7 +85,7 @@ export default function Landing({ photos }: LandingProps) {
       <Manifesto />
       <Escapes trips={trips} />
       <TouristBand />
-      <Atlas vignettes={vignettes} />
+      <Atlas vignettes={atlasVignettes} />
       <ProSection />
       <Finale />
       <Footer photos={[...usedPhotos.values()]} />
@@ -288,21 +291,19 @@ function Manifesto() {
           </Reveal>
 
           <Reveal delay={0.1}>
-            <div className="mt-14 grid gap-8 text-[15px] leading-relaxed text-charcoal-700 sm:grid-cols-2 sm:gap-12">
-              <p className="first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-serif first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-charcoal">
-                {c.body[0]}
-              </p>
+            <div className="mt-12 grid gap-6 text-[17px] leading-[1.7] text-charcoal sm:grid-cols-2 sm:gap-12 sm:text-[18px]">
+              <p>{c.body[0]}</p>
               <p>{c.body[1]}</p>
             </div>
           </Reveal>
 
           <Reveal delay={0.15}>
-            <dl className="mt-16 grid grid-cols-3 border-t border-sand-200">
+            <dl className="mt-12 grid grid-cols-3 border-t border-sand-200">
               {figures.map((f) => (
                 <div key={f.label} className="pt-6 pr-4">
                   <dt className="sr-only">{f.label}</dt>
-                  <dd className="font-serif text-4xl tabular-nums sm:text-5xl">{f.value}</dd>
-                  <dd className="mt-2 text-xs leading-snug text-charcoal-500 sm:text-sm">{f.label}</dd>
+                  <dd className="font-serif text-5xl tabular-nums text-terracotta-700 sm:text-7xl">{f.value}</dd>
+                  <dd className="mt-2 text-sm leading-snug text-charcoal-700 sm:text-base">{f.label}</dd>
                 </div>
               ))}
             </dl>
@@ -325,6 +326,20 @@ interface TripCard {
 
 function Escapes({ trips }: { trips: TripCard[] }) {
   const c = useLanding().copy.escapes;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
+  const onScroll = () => {
+    const el = rowRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setProgress(max > 0 ? el.scrollLeft / max : 1);
+  };
+  useEffect(onScroll, []);
+  const go = (dir: 1 | -1) => {
+    const el = rowRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(300, el.clientWidth * 0.8), behavior: 'smooth' });
+  };
   return (
     <section className="border-t border-sand-200 py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-5 sm:px-10">
@@ -339,10 +354,47 @@ function Escapes({ trips }: { trips: TripCard[] }) {
         </Reveal>
       </div>
 
-      <div className="no-scrollbar mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 sm:gap-5 sm:scroll-px-10 sm:px-10 xl:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))]">
+      <div
+        ref={rowRef}
+        onScroll={onScroll}
+        className="no-scrollbar mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 sm:gap-5 sm:scroll-px-10 sm:px-10 xl:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))]"
+      >
         {trips.map((t, i) => (
           <TripCardView key={t.itinerary.id} trip={t} index={i} />
         ))}
+      </div>
+
+      <div className="mx-auto mt-6 flex max-w-6xl items-center gap-5 px-5 sm:px-10">
+        <div
+          role="progressbar"
+          aria-label={c.progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="h-0.5 flex-1 overflow-hidden rounded-full bg-sand-200"
+        >
+          <div className="h-full rounded-full bg-charcoal transition-[width] duration-200" style={{ width: `${Math.max(12, progress * 100)}%` }} />
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            disabled={progress <= 0.01}
+            aria-label={c.prev}
+            className="grid h-11 w-11 place-items-center rounded-full border border-charcoal/30 text-charcoal transition hover:bg-charcoal hover:text-cream disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-charcoal"
+          >
+            <Arrow className="rotate-180" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            disabled={progress >= 0.99}
+            aria-label={c.next}
+            className="grid h-11 w-11 place-items-center rounded-full border border-charcoal/30 text-charcoal transition hover:bg-charcoal hover:text-cream disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-charcoal"
+          >
+            <Arrow />
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -410,6 +462,7 @@ function Atlas({ vignettes }: { vignettes: VignetteCard[] }) {
   const rows = [vignettes.slice(0, half), vignettes.slice(half)];
   const { catalog, copy } = useLanding();
   const c = copy.atlas;
+  const [paused, setPaused] = useState(false);
 
   return (
     <section className="overflow-hidden border-t border-sand-200 bg-sand-50 py-24 sm:py-32">
@@ -421,11 +474,22 @@ function Atlas({ vignettes }: { vignettes: VignetteCard[] }) {
               {c.title(catalog.places.length)}
             </h2>
           </div>
-          <p className="self-end text-sm leading-relaxed text-charcoal-500 lg:col-span-5 lg:col-start-8">{c.intro}</p>
+          <div className="flex flex-col items-start gap-4 self-end lg:col-span-5 lg:col-start-8">
+            <p className="text-sm leading-relaxed text-charcoal-500">{c.intro}</p>
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-pressed={paused}
+              className="inline-flex items-center gap-2 rounded-pill border border-charcoal/30 px-4 py-2 text-sm text-charcoal transition hover:bg-charcoal hover:text-cream"
+            >
+              <span aria-hidden className="text-[10px] leading-none">{paused ? '▶' : '❚❚'}</span>
+              {paused ? c.play : c.pause}
+            </button>
+          </div>
         </Reveal>
       </div>
 
-      <div className="atlas-marquee mt-14 flex flex-col gap-5">
+      <div className={`atlas-marquee mt-14 flex flex-col gap-5 ${paused ? 'atlas-paused' : ''}`}>
         {rows.map((row, r) => (
           <div key={r} className="flex w-max">
             {[0, 1].map((copy) => (

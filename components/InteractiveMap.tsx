@@ -6,7 +6,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import L from 'leaflet';
 import 'leaflet.markercluster';
 import { useEffect, useMemo, useRef } from 'react';
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 
 import { PLACE_BY_ID, TUNISIA_CENTER } from '@/data/tunisiaData';
 import type { CategoryId, Itinerary, LatLng, Place } from '@/data/types';
@@ -19,6 +19,8 @@ export interface InteractiveMapProps {
   selectedId: string | null;
   itinerary: Itinerary | null;
   onSelect: (placeId: string) => void;
+  /** A click on the empty map: the place sheet closes. */
+  onMapClick?: () => void;
   /** Change this value whenever the map container is resized (e.g. view mode toggle). */
   layoutKey?: string;
   /** Small static maps (the printed road trip): even margins, a wider view of a single stop, no zoom buttons. */
@@ -172,12 +174,18 @@ function ClusteredPins({
   return null;
 }
 
+function MapClickCloser({ onMapClick }: { onMapClick?: () => void }) {
+  useMapEvents({ click: () => onMapClick?.() });
+  return null;
+}
+
 export default function InteractiveMap({
   places,
   activeCategories,
   selectedId,
   itinerary,
   onSelect,
+  onMapClick,
   layoutKey,
   still = false,
 }: InteractiveMapProps) {
@@ -228,6 +236,7 @@ export default function InteractiveMap({
         url={TILE_URL}
       />
       {!still && <ZoomControlBottomRight />}
+      {!still && onMapClick && <MapClickCloser onMapClick={onMapClick} />}
 
       {routeCoords.length > 1 && itinerary && (
         <>

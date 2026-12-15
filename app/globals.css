@@ -69,9 +69,12 @@ body {
 }
 .tg-pin.is-active {
   background: #e87a5d;
-  transform: scale(1.25);
+  transform: scale(1.45);
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #b04a30, 0 6px 14px rgba(26, 26, 26, 0.35);
 }
 .tg-pin.is-active::after {
+  inset: -10px;
   opacity: 1;
   animation: tg-pulse 1.8s ease-out infinite;
 }
@@ -137,6 +140,7 @@ html {
   animation-direction: reverse;
   animation-duration: 85s;
 }
+.atlas-paused .atlas-track,
 .atlas-marquee:hover .atlas-track,
 .atlas-marquee:focus-within .atlas-track {
   animation-play-state: paused;

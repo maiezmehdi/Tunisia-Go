@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { PlaceSearch } from '@/components/ProProfileFields';
 import { PARTNER_DESCRIPTION_MAX, PARTNER_TYPES } from '@/lib/partners';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { resizeImage } from '@/lib/resizeImage';
@@ -11,8 +12,24 @@ const COPY = {
     lead: 'Présentez votre établissement. Nous vérifions la fiche avant de la publier, puis elle apparaîtra dans la section Partenaires.',
     type: 'Type d’établissement',
     name: 'Nom de l’établissement',
-    place: 'Lieu',
-    placeNone: 'Choisir un lieu…',
+    place: 'Ville ou région',
+    placeSearch: 'Tapez une ville ou une région : Djerba, Tozeur, Cap Bon…',
+    placeNoMatch: 'Aucun résultat. Essayez le nom de la ville ou de la région.',
+    placeClear: 'Changer',
+    placeHint: 'Choisissez le lieu du site le plus proche. Il place votre fiche sur la carte.',
+    photoTitle: 'Photos',
+    photoLead: 'Une belle photo fait la différence : c’est la première chose que voient les voyageurs.',
+    photoTips: [
+      'Format paysage (4:3 de préférence), au moins 1 200 px de large.',
+      'JPEG, PNG, WebP ou HEIC. La photo est réduite automatiquement (environ 600 Ko).',
+      'Une photo de votre établissement ou de votre accueil, sans texte ni logo en surimpression.',
+    ],
+    preview: 'Ce que verront les voyageurs',
+    previewName: 'Nom de l’établissement',
+    previewText: 'Votre description apparaîtra ici.',
+    previewCta: 'Écrire sur WhatsApp',
+    previewPhoto: 'Photo principale',
+    counter: (n: number, max: number) => `${n} / ${max}`,
     photo: 'Photo',
     choose: 'Choisir une photo',
     change: 'Changer la photo',
@@ -47,8 +64,24 @@ const COPY = {
     lead: 'Present your business. We check the listing before publishing it, then it will appear in the Partners section.',
     type: 'Type of business',
     name: 'Name of the business',
-    place: 'Place',
-    placeNone: 'Choose a place…',
+    place: 'City or region',
+    placeSearch: 'Type a city or region: Djerba, Tozeur, Cap Bon…',
+    placeNoMatch: 'No match. Try the name of the city or region.',
+    placeClear: 'Change',
+    placeHint: 'Choose the closest place of the site. It puts your listing on the map.',
+    photoTitle: 'Photos',
+    photoLead: 'A good photo makes the difference: it is the first thing travellers see.',
+    photoTips: [
+      'Landscape format (4:3 preferably), at least 1,200 px wide.',
+      'JPEG, PNG, WebP or HEIC. The photo is shrunk automatically (about 600 KB).',
+      'A photo of your business or your welcome, with no text or logo over it.',
+    ],
+    preview: 'What travellers will see',
+    previewName: 'Name of the business',
+    previewText: 'Your description will appear here.',
+    previewCta: 'Write on WhatsApp',
+    previewPhoto: 'Main photo',
+    counter: (n: number, max: number) => `${n} / ${max}`,
     photo: 'Photo',
     choose: 'Choose a photo',
     change: 'Change the photo',
@@ -109,7 +142,16 @@ const EMPTY: Entry = {
 };
 
 /** The listing of a partner account (hotel, guesthouse, car rental, restaurant): create, change or remove it. */
-export default function PartnerForm({ accessToken, onExpired }: { accessToken: string; onExpired: () => void }) {
+export default function PartnerForm({
+  accessToken,
+  onExpired,
+  view = 'fiche',
+}: {
+  accessToken: string;
+  onExpired: () => void;
+  /** The listing form, or the photo page: both edit the same listing and show the same preview. */
+  view?: 'fiche' | 'photos';
+}) {
   const { locale, catalog } = useLocale();
   const c = COPY[locale];
   const [entry, setEntry] = useState<Entry>(EMPTY);
@@ -220,7 +262,6 @@ export default function PartnerForm({ accessToken, onExpired }: { accessToken: s
 
   if (!loaded) return <p className="text-sm text-charcoal-500">{c.loading}</p>;
 
-  const regions = [...new Set(catalog.places.map((p) => p.region))].sort((a, b) => a.localeCompare(b, locale));
   const status = exists
     ? entry.status === 'published'
       ? c.statusPublished
@@ -229,80 +270,35 @@ export default function PartnerForm({ accessToken, onExpired }: { accessToken: s
         : c.statusPending
     : '';
 
+  const typeLabel = PARTNER_TYPES.find((t) => t.id === entry.type)?.[locale] ?? '';
+  const placeOf = entry.placeId ? catalog.placeById[entry.placeId] : undefined;
+
   return (
-    <form onSubmit={save} className="space-y-4" noValidate>
-      <p className="text-sm text-charcoal-500">{c.lead}</p>
-      {status && (
-        <p className="rounded-2xl border border-sand-200 bg-white px-4 py-3 text-sm text-charcoal-700">{status}</p>
-      )}
+    <div className="grid items-start gap-8 2xl:grid-cols-[minmax(0,1fr)_320px]">
+      <form onSubmit={save} className="space-y-4" noValidate>
+        {view === 'fiche' && <p className="text-sm text-charcoal-500">{c.lead}</p>}
+        {status && (
+          <p className="rounded-2xl border border-sand-200 bg-white px-4 py-3 text-sm text-charcoal-700">{status}</p>
+        )}
 
-      <fieldset>
-        <legend className="text-sm font-medium text-charcoal">{c.type}</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {PARTNER_TYPES.map((t) => (
-            <label
-              key={t.id}
-              className={`cursor-pointer rounded-pill border px-3.5 py-1.5 text-sm transition ${
-                entry.type === t.id
-                  ? 'border-charcoal bg-charcoal text-cream'
-                  : 'border-sand-200 bg-white text-charcoal-700 hover:border-charcoal-300'
-              }`}
-            >
-              <input
-                type="radio"
-                name="partner-type"
-                checked={entry.type === t.id}
-                onChange={() => set({ type: t.id })}
-                className="sr-only"
-              />
-              {t[locale]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <label className="block text-sm font-medium text-charcoal">
-        {c.name}
-        <input value={entry.name} onChange={(e) => set({ name: e.target.value })} maxLength={80} className={field} />
-      </label>
-
-      <label className="block text-sm font-medium text-charcoal">
-        {c.place}
-        <select
-          value={entry.placeId}
-          onChange={(e) => set({ placeId: e.target.value })}
-          className={`${field} font-normal`}
-        >
-          <option value="">{c.placeNone}</option>
-          {regions.map((region) => (
-            <optgroup key={region} label={region}>
-              {catalog.places
-                .filter((p) => p.region === region)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-
-      <div>
-        <p className="text-sm font-medium text-charcoal">{c.photo}</p>
-        <div className="mt-2 flex items-center gap-4">
-          <span className="grid h-20 w-32 shrink-0 place-items-center overflow-hidden rounded-2xl border border-sand-200 bg-sand-50">
-            {entry.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={entry.photoUrl} alt="" className="h-full w-full object-cover" />
-            ) : null}
-          </span>
+        <div className={view === 'photos' ? 'space-y-4' : 'hidden'}>
+          <p className="text-sm text-charcoal-700">{c.photoLead}</p>
+          <div className="overflow-hidden rounded-2xl border border-sand-200 bg-sand-50">
+            <div className="grid aspect-[4/3] place-items-center text-sm text-charcoal-500">
+              {entry.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={entry.photoUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                c.previewPhoto
+              )}
+            </div>
+          </div>
           <div>
             <button
               type="button"
               disabled={state === 'uploading'}
               onClick={() => file.current?.click()}
-              className="rounded-pill border border-sand-200 px-4 py-1.5 text-sm text-charcoal-700 transition hover:border-charcoal-300 disabled:opacity-60"
+              className="rounded-pill bg-charcoal px-5 py-2.5 text-sm text-cream transition hover:bg-terracotta-700 disabled:opacity-60"
             >
               {state === 'uploading' ? c.uploading : entry.photoUrl ? c.change : c.choose}
             </button>
@@ -317,81 +313,161 @@ export default function PartnerForm({ accessToken, onExpired }: { accessToken: s
               }}
             />
           </div>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm text-charcoal-500">
+            {c.photoTips.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
         </div>
-      </div>
+        <div className={view === 'photos' ? 'hidden' : 'space-y-4'}>
+          <fieldset>
+            <legend className="text-sm font-medium text-charcoal">{c.type}</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PARTNER_TYPES.map((t) => (
+                <label
+                  key={t.id}
+                  className={`cursor-pointer rounded-pill border px-3.5 py-1.5 text-sm transition ${
+                    entry.type === t.id
+                      ? 'border-charcoal bg-charcoal text-cream'
+                      : 'border-sand-200 bg-white text-charcoal-700 hover:border-charcoal-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="partner-type"
+                    checked={entry.type === t.id}
+                    onChange={() => set({ type: t.id })}
+                    className="sr-only"
+                  />
+                  {t[locale]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
-      <label className="block text-sm font-medium text-charcoal">
-        {c.description}
-        <textarea
-          value={entry.description}
-          onChange={(e) => set({ description: e.target.value })}
-          maxLength={PARTNER_DESCRIPTION_MAX}
-          className={`${field} min-h-[110px] resize-y font-normal`}
-        />
-        <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.descriptionHint}</span>
-      </label>
+          <label className="block text-sm font-medium text-charcoal">
+            {c.name}
+            <input
+              value={entry.name}
+              onChange={(e) => set({ name: e.target.value })}
+              maxLength={80}
+              className={field}
+            />
+          </label>
 
-      <label className="block text-sm font-medium text-charcoal">
-        {c.whatsapp}
-        <input
-          value={entry.whatsapp}
-          onChange={(e) => set({ whatsapp: e.target.value })}
-          inputMode="tel"
-          maxLength={30}
-          className={field}
-        />
-        <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.whatsappHint}</span>
-      </label>
-      <label className="block text-sm font-medium text-charcoal">
-        {c.website}
-        <input
-          value={entry.website}
-          onChange={(e) => set({ website: e.target.value })}
-          inputMode="url"
-          maxLength={200}
-          className={field}
-        />
-        <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.contactHint}</span>
-      </label>
+          <PlaceSearch
+            id="partner-place"
+            label={c.place}
+            hint={c.placeHint}
+            placeholder={c.placeSearch}
+            none={c.placeNoMatch}
+            clear={c.placeClear}
+            value={entry.placeId}
+            onChange={(placeId) => set({ placeId })}
+            className={field}
+          />
 
-      <label className="flex items-start gap-2.5 text-sm text-charcoal-700">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-        {c.consent}
-      </label>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          disabled={state !== 'ready'}
-          className="rounded-pill bg-charcoal px-5 py-2.5 text-sm text-cream transition hover:bg-charcoal-700 disabled:opacity-60"
-        >
-          {state === 'saving' ? c.sending : c.save}
-        </button>
-        {exists &&
-          (confirm ? (
-            <span className="inline-flex gap-3 text-sm">
-              <button type="button" onClick={remove} className="text-terracotta-700 underline underline-offset-4">
-                {c.confirmRemove}
-              </button>
-              <button type="button" onClick={() => setConfirm(false)} className="text-charcoal-500">
-                {c.cancel}
-              </button>
+          <label className="block text-sm font-medium text-charcoal">
+            {c.description}
+            <textarea
+              value={entry.description}
+              onChange={(e) => set({ description: e.target.value })}
+              maxLength={PARTNER_DESCRIPTION_MAX}
+              className={`${field} min-h-[110px] resize-y font-normal`}
+            />
+            <span className="mt-1 flex justify-between gap-3 text-xs font-normal text-charcoal-500">
+              <span>{c.descriptionHint}</span>
+              <span>{c.counter(entry.description.length, PARTNER_DESCRIPTION_MAX)}</span>
             </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirm(true)}
-              className="text-sm text-charcoal-500 underline decoration-sand-300 underline-offset-4 hover:text-charcoal"
-            >
-              {c.remove}
-            </button>
-          ))}
-      </div>
-      {message && (
-        <p role="alert" className={`text-sm ${message.ok ? 'text-charcoal-700' : 'text-terracotta-700'}`}>
-          {message.text}
-        </p>
-      )}
-    </form>
+          </label>
+
+          <label className="block text-sm font-medium text-charcoal">
+            {c.whatsapp}
+            <input
+              value={entry.whatsapp}
+              onChange={(e) => set({ whatsapp: e.target.value })}
+              inputMode="tel"
+              maxLength={30}
+              className={field}
+            />
+            <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.whatsappHint}</span>
+          </label>
+          <label className="block text-sm font-medium text-charcoal">
+            {c.website}
+            <input
+              value={entry.website}
+              onChange={(e) => set({ website: e.target.value })}
+              inputMode="url"
+              maxLength={200}
+              className={field}
+            />
+            <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.contactHint}</span>
+          </label>
+        </div>
+
+        <label className="flex items-start gap-2.5 text-sm text-charcoal-700">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
+          {c.consent}
+        </label>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="submit"
+            disabled={state !== 'ready'}
+            className="rounded-pill bg-terracotta-700 px-6 py-3 text-sm font-medium text-cream transition hover:bg-charcoal disabled:opacity-60"
+          >
+            {state === 'saving' ? c.sending : c.save}
+          </button>
+          {exists &&
+            (confirm ? (
+              <span className="inline-flex gap-3 text-sm">
+                <button type="button" onClick={remove} className="text-terracotta-700 underline underline-offset-4">
+                  {c.confirmRemove}
+                </button>
+                <button type="button" onClick={() => setConfirm(false)} className="text-charcoal-500">
+                  {c.cancel}
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirm(true)}
+                className="text-sm text-charcoal-500 underline decoration-sand-300 underline-offset-4 hover:text-charcoal"
+              >
+                {c.remove}
+              </button>
+            ))}
+        </div>
+        {message && (
+          <p role="alert" className={`text-sm ${message.ok ? 'text-charcoal-700' : 'text-terracotta-700'}`}>
+            {message.text}
+          </p>
+        )}
+      </form>
+
+      <aside aria-label={c.preview} className="space-y-3 2xl:sticky 2xl:top-6">
+        <p className="text-xs font-medium uppercase tracking-[0.16em] text-charcoal-500">{c.preview}</p>
+        <div className="overflow-hidden rounded-3xl border border-sand-200 bg-white shadow-soft">
+          <div className="grid aspect-[4/3] place-items-center bg-sand-100 text-sm text-charcoal-500">
+            {entry.photoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={entry.photoUrl} alt="" className="h-full w-full object-cover" />
+            ) : (
+              c.previewPhoto
+            )}
+          </div>
+          <div className="space-y-2 p-5">
+            <p className="text-xs font-medium uppercase tracking-[0.12em] text-terracotta-700">
+              {[typeLabel, placeOf?.region].filter(Boolean).join(' · ') || '\u00a0'}
+            </p>
+            <p className="font-serif text-2xl leading-tight text-charcoal">{entry.name || c.previewName}</p>
+            <p className="text-sm leading-relaxed text-charcoal-500">{entry.description || c.previewText}</p>
+            <span className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-pill bg-charcoal text-sm font-medium text-cream">
+              {c.previewCta}
+            </span>
+          </div>
+        </div>
+      </aside>
+    </div>
   );
 }

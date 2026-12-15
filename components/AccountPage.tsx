@@ -67,6 +67,12 @@ const COPY = {
     facebook: 'Continuer avec Facebook',
     facebookFailed: 'La connexion avec Facebook n’a pas abouti. Réessayez ou utilisez votre e-mail.',
     or: 'ou',
+    benefitsTitle: 'Gardez vos road trips, où que vous soyez.',
+    benefits: [
+      'Retrouvez votre voyage sur tous vos appareils.',
+      'Enregistrez vos lieux favoris sur la carte.',
+      'Faites relire votre voyage gratuitement, sur WhatsApp.',
+    ],
     loading: 'Chargement…',
     emailLabel: 'Adresse e-mail',
     typeLabel: 'Type de compte',
@@ -89,6 +95,7 @@ const COPY = {
     navFavorites: 'Mes favoris',
     navTrip: 'Mon voyage',
     navSettings: 'Réglages',
+    navPhotos: 'Photos',
   },
   en: {
     titleIn: 'Sign in',
@@ -140,6 +147,12 @@ const COPY = {
     facebook: 'Continue with Facebook',
     facebookFailed: 'Facebook sign-in did not work. Try again or use your e-mail.',
     or: 'or',
+    benefitsTitle: 'Keep your road trips, wherever you are.',
+    benefits: [
+      'Find your trip on all your devices.',
+      'Save your favourite places on the map.',
+      'Have your trip reviewed for free, on WhatsApp.',
+    ],
     loading: 'Loading…',
     emailLabel: 'E-mail address',
     typeLabel: 'Account type',
@@ -162,6 +175,7 @@ const COPY = {
     navFavorites: 'My favourites',
     navTrip: 'My trip',
     navSettings: 'Settings',
+    navPhotos: 'Photos',
   },
 } as const;
 
@@ -171,7 +185,7 @@ const FACEBOOK_LOGIN = process.env.NEXT_PUBLIC_FACEBOOK_LOGIN === 'on';
 const input =
   'mt-1.5 w-full rounded-2xl border border-sand-200 bg-white px-4 py-2.5 text-[15px] font-normal text-charcoal outline-none transition placeholder:text-charcoal-300 focus:border-charcoal';
 const primary =
-  'rounded-pill bg-charcoal px-5 py-2.5 text-sm text-cream transition hover:bg-charcoal-700 disabled:opacity-60';
+  'rounded-pill bg-terracotta-700 px-5 py-3 text-sm font-medium text-cream transition hover:bg-charcoal disabled:opacity-60';
 
 /** Sign in, create an account (traveller or guide/agency), and the signed-in account page. */
 export default function AccountPage({ lead }: { lead?: string }) {
@@ -435,21 +449,23 @@ export default function AccountPage({ lead }: { lead?: string }) {
     const sections: AccountSection[] = [];
     if (account.kind === 'traveler') {
       sections.push(
-        { id: 'favoris', label: c.navFavorites, content: <AccountSaved part="favorites" /> },
+        // "Mon voyage" is the heart of the account: it opens first.
         { id: 'voyage', label: c.navTrip, content: <AccountSaved part="trip" /> },
+        { id: 'favoris', label: c.navFavorites, content: <AccountSaved part="favorites" /> },
       );
     }
     if (account.kind === 'partner' && accessToken) {
-      sections.push({
-        id: 'etablissement',
-        label: c.partnerTitle,
-        content: (
-          <section aria-label={c.partnerTitle} className="space-y-4">
-            <h2 className="font-serif text-2xl">{c.partnerTitle}</h2>
-            <PartnerForm accessToken={accessToken} onExpired={signOut} />
-          </section>
-        ),
-      });
+      // Both entries show the same form (one listing, one preview): only the part in view changes.
+      const partnerSection = (view: 'fiche' | 'photos', title: string) => (
+        <section aria-label={title} className="space-y-4">
+          <h2 className="font-serif text-2xl">{title}</h2>
+          <PartnerForm accessToken={accessToken} onExpired={signOut} view={view} />
+        </section>
+      );
+      sections.push(
+        { id: 'etablissement', label: c.partnerTitle, content: partnerSection('fiche', c.partnerTitle) },
+        { id: 'photos', label: c.navPhotos, content: partnerSection('photos', c.navPhotos) },
+      );
     }
     if (isPro && accessToken) {
       sections.push({
@@ -579,21 +595,34 @@ export default function AccountPage({ lead }: { lead?: string }) {
   ] as const;
 
   return (
-    <div>
-      {lead && <p className="-mt-5 mb-8 text-charcoal-500">{lead}</p>}
-      <div className="mb-5 flex flex-wrap gap-2">
+    <div className="grid items-start gap-10 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-16">
+      <aside className="max-w-md lg:pt-4">
+        {lead && <p className="text-charcoal-500">{lead}</p>}
+        <p className="mt-4 font-serif text-3xl leading-tight text-charcoal">{c.benefitsTitle}</p>
+        <ul className="mt-6 space-y-4">
+          {c.benefits.map((b) => (
+            <li key={b} className="flex gap-3 text-[16px] leading-snug text-charcoal-700">
+              <svg aria-hidden viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-terracotta-700" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 12.5l5 5L20 6.5" />
+              </svg>
+              {b}
+            </li>
+          ))}
+        </ul>
+      </aside>
+      <div className="rounded-3xl border border-sand-200 bg-white p-6 shadow-soft sm:p-8">
+      <div className="mb-6 flex gap-1 rounded-pill bg-sand-100 p-1" role="group">
         {(['signup', 'login'] as const).map((m) => (
           <button
             key={m}
             type="button"
+            aria-pressed={mode === m}
             onClick={() => {
               setMode(m);
               setError('');
             }}
-            className={`rounded-pill border px-4 py-1.5 text-sm transition ${
-              mode === m
-                ? 'border-charcoal bg-charcoal text-cream'
-                : 'border-sand-200 bg-white text-charcoal-700 hover:border-charcoal-300'
+            className={`min-h-11 flex-1 rounded-pill px-3 text-sm font-medium transition ${
+              mode === m ? 'bg-charcoal text-cream' : 'text-charcoal hover:bg-sand-200'
             }`}
           >
             {m === 'signup' ? c.modeSignup : c.modeLogin}
@@ -618,7 +647,7 @@ export default function AccountPage({ lead }: { lead?: string }) {
         {mode === 'signup' && (
           <fieldset>
             <legend className="text-sm font-medium text-charcoal">{c.who}</legend>
-            <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
+            <div className="mt-1.5 grid gap-2">
               {types.map((t) => (
                 <label
                   key={t.id}
@@ -693,6 +722,7 @@ export default function AccountPage({ lead }: { lead?: string }) {
           </p>
         )}
       </form>
+      </div>
     </div>
   );
 }

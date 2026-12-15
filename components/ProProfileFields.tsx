@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { ActivityIcon, LanguageIcon, PriceIcon } from '@/components/ProIcons';
 import RewriteButton from '@/components/RewriteButton';
@@ -34,12 +34,14 @@ const COPY = {
     change: 'Changer la photo',
     uploading: 'Envoi de la photo…',
     photoError: 'La photo n’a pas pu être envoyée. Essayez une autre image (JPEG ou PNG).',
-    place: 'Lieu où vous exercez',
+    place: 'Ville ou région où vous exercez',
+    placeSearch: 'Tapez une ville ou une région : Djerba, Tozeur, Cap Bon…',
+    placeNoMatch: 'Aucun résultat. Essayez le nom de la ville ou de la région.',
+    placeClear: 'Changer',
     placeHint:
-      'Le lieu du site le plus proche de votre activité. Il place votre fiche sur la carte et vous fait apparaître sur les fiches de sa région. Sans lieu, vous n’apparaissez sur aucune fiche.',
+      'Choisissez le lieu du site le plus proche de votre activité. Il place votre fiche sur la carte et vous fait apparaître sur les fiches de sa région. Sans lieu, vous n’apparaissez sur aucune fiche.',
     networks: 'Vos réseaux (facultatif)',
     networksHint: 'Un lien ou votre @nom. Ils s’affichent en icônes sur votre fiche.',
-    placeNone: 'Choisir un lieu',
     bio: 'Présentation',
     bioHint: 'Qui vous êtes, ce que vous proposez, les langues que vous parlez.',
     experience: 'Expérience',
@@ -58,12 +60,14 @@ const COPY = {
     change: 'Change the photo',
     uploading: 'Sending the photo…',
     photoError: 'The photo could not be sent. Try another image (JPEG or PNG).',
-    place: 'Where you work',
+    place: 'City or region where you work',
+    placeSearch: 'Type a city or region: Djerba, Tozeur, Cap Bon…',
+    placeNoMatch: 'No match. Try the name of the city or region.',
+    placeClear: 'Change',
     placeHint:
       'The site’s place closest to your activity. It puts your listing on the map and shows you on the fiches of its region. Without a place, you appear on no fiche.',
     networks: 'Your networks (optional)',
     networksHint: 'A link or your @name. They show as icons on your listing.',
-    placeNone: 'Choose a place',
     bio: 'About you',
     bioHint: 'Who you are, what you offer, the languages you speak.',
     experience: 'Experience',
@@ -154,8 +158,6 @@ export default function ProProfileFields({
     </fieldset>
   );
 
-  const regions = [...new Set(catalog.places.map((p) => p.region))].sort((a, b) => a.localeCompare(b, locale));
-
   return (
     <>
       <div>
@@ -196,28 +198,16 @@ export default function ProProfileFields({
         )}
       </div>
 
-      <label className="block text-sm font-medium text-charcoal">
-        {c.place}
-        <select
-          className={`${field} font-normal`}
-          value={value.placeId}
-          onChange={(e) => onChange({ placeId: e.target.value })}
-        >
-          <option value="">{c.placeNone}</option>
-          {regions.map((region) => (
-            <optgroup key={region} label={region}>
-              {catalog.places
-                .filter((p) => p.region === region)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-        <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.placeHint}</span>
-      </label>
+      <PlaceSearch
+        label={c.place}
+        hint={c.placeHint}
+        placeholder={c.placeSearch}
+        none={c.placeNoMatch}
+        clear={c.placeClear}
+        value={value.placeId}
+        onChange={(placeId) => onChange({ placeId })}
+        className={field}
+      />
 
       <div>
         <label className="block text-sm font-medium text-charcoal" htmlFor="pro-bio">
@@ -313,5 +303,95 @@ export default function ProProfileFields({
         <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.priceHint}</span>
       </label>
     </>
+  );
+}
+
+const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** A search box for the town or region, instead of a 95-line drop-down list. */
+export function PlaceSearch({
+  label,
+  hint,
+  placeholder,
+  none,
+  clear,
+  value,
+  onChange,
+  className,
+  id = 'pro-place',
+}: {
+  id?: string;
+  label: string;
+  hint: string;
+  placeholder: string;
+  none: string;
+  clear: string;
+  value: string;
+  onChange: (placeId: string) => void;
+  className: string;
+}) {
+  const { catalog, locale } = useLocale();
+  const [query, setQuery] = useState('');
+  const selected = value ? catalog.placeById[value] : undefined;
+  const matches = useMemo(() => {
+    const q = fold(query.trim());
+    if (q.length < 2) return [];
+    return catalog.places
+      .filter((p) => fold(p.name).includes(q) || fold(p.region).includes(q))
+      .sort((a, b) => a.region.localeCompare(b.region, locale) || a.name.localeCompare(b.name, locale))
+      .slice(0, 8);
+  }, [catalog.places, locale, query]);
+
+  return (
+    <div className="text-sm font-medium text-charcoal">
+      <label htmlFor={id}>{label}</label>
+      {selected ? (
+        <div className="mt-1.5 flex items-center justify-between gap-3 rounded-2xl border border-charcoal bg-white px-4 py-2.5 font-normal">
+          <span>
+            {selected.name} <span className="text-charcoal-500">· {selected.region}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              onChange('');
+              setQuery('');
+            }}
+            className="text-sm underline underline-offset-4"
+          >
+            {clear}
+          </button>
+        </div>
+      ) : (
+        <>
+          <input
+            id={id}
+            type="search"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={placeholder}
+            className={`${className} font-normal`}
+          />
+          {query.trim().length >= 2 && (
+            <ul className="mt-2 overflow-hidden rounded-2xl border border-sand-200 bg-white font-normal shadow-soft">
+              {matches.length === 0 && <li className="px-4 py-3 text-charcoal-500">{none}</li>}
+              {matches.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => onChange(p.id)}
+                    className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left transition hover:bg-sand-50"
+                  >
+                    <span>{p.name}</span>
+                    <span className="text-charcoal-500">{p.region}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      <span className="mt-1 block text-xs font-normal text-charcoal-500">{hint}</span>
+    </div>
   );
 }
