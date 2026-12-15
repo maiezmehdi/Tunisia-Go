@@ -60,6 +60,7 @@ export default function ActionDrawer({
       {place && (
         <motion.aside
           key="drawer"
+          data-place-drawer
           role="dialog"
           aria-modal="false"
           aria-label={place.name}
@@ -69,6 +70,7 @@ export default function ActionDrawer({
           transition={{ type: 'spring', stiffness: 260, damping: 32 }}
           className="fixed inset-y-0 right-0 z-[1300] flex md:absolute md:z-[1100] w-full flex-col overflow-hidden border-sand-200 bg-cream shadow-lift sm:inset-y-3 sm:right-3 sm:w-[440px] sm:rounded-4xl sm:border"
         >
+          <DrawerControls place={place} onClose={onClose} />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={place.id}
@@ -91,6 +93,35 @@ export default function ActionDrawer({
         </motion.aside>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Open-the-page and close buttons: they stay in the corner while the sheet scrolls (Escape closes it too, above). */
+function DrawerControls({ place, onClose }: { place: Place; onClose: () => void }) {
+  const lp = useLocalePath();
+  const { t } = useLocale();
+  return (
+    <div className="absolute right-4 top-4 z-10 flex gap-2">
+      {!place.community && (
+        <a
+          href={lp(`/lieux/${place.id}`)}
+          aria-label={t.openFullPage}
+          data-tip={t.openFullPage}
+          data-tip-align="end"
+          className="grid h-9 w-9 place-items-center rounded-full border border-sand-200 bg-cream/95 text-charcoal shadow-soft backdrop-blur transition hover:bg-cream"
+        >
+          <Maximize2 className="h-4 w-4" strokeWidth={1.75} />
+        </a>
+      )}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={t.close}
+        className="grid h-9 w-9 place-items-center rounded-full border border-sand-200 bg-cream/95 text-charcoal shadow-soft backdrop-blur transition hover:bg-cream"
+      >
+        <X className="h-4 w-4" strokeWidth={1.75} />
+      </button>
+    </div>
   );
 }
 
@@ -127,27 +158,6 @@ function DrawerContent({
           fallbackCaptions={place.images.map((i) => i.caption)}
           name={`${place.name}, ${place.region}`}
         />
-        <div className="absolute right-4 top-4 flex gap-2">
-          {!place.community && (
-            <a
-              href={lp(`/lieux/${place.id}`)}
-              aria-label={t.openFullPage}
-              data-tip={t.openFullPage}
-              data-tip-align="end"
-              className="grid h-9 w-9 place-items-center rounded-full bg-cream/90 text-charcoal backdrop-blur transition hover:bg-cream"
-            >
-              <Maximize2 className="h-4 w-4" strokeWidth={1.75} />
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t.close}
-            className="grid h-9 w-9 place-items-center rounded-full bg-cream/90 text-charcoal backdrop-blur transition hover:bg-cream"
-          >
-            <X className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-        </div>
       </div>
 
       <div className="space-y-8 px-6 pb-10 pt-6">

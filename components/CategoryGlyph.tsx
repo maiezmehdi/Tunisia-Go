@@ -1,7 +1,7 @@
 import type { CategoryId } from '@/data/types';
 import { CATEGORY_GLYPHS } from '@/lib/categoryGlyphs';
 
-/** The category's small line icon, when it has one (camping, cycling). Decorative: the label is next to it. */
+/** The category's small line icon. Decorative: the label is next to it. */
 export default function CategoryGlyph({
   category,
   className = 'h-3.5 w-3.5',

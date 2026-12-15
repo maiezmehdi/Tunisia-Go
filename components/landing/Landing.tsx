@@ -75,14 +75,17 @@ export default function Landing({ photos }: LandingProps) {
   const vignettes = ATLAS[locale]
     .map((v) => ({ ...v, place: catalog.placeById[v.id], photo: use(v.id) }))
     .filter((v): v is typeof v & { place: Place } => !!v.place);
+  // A vignette without a photo is only a beige card with a name: leave it out when enough others have one.
+  const illustrated = vignettes.filter((v) => v.photo);
+  const atlasVignettes = illustrated.length >= 6 ? illustrated : vignettes;
 
   return (
     <div lang={locale} className="bg-cream text-charcoal">
       <Hero slides={slides} />
       <Manifesto />
       <Escapes trips={trips} />
-      <Atlas vignettes={vignettes} />
       <TouristBand />
+      <Atlas vignettes={atlasVignettes} />
       <ProSection />
       <Finale />
       <Footer photos={[...usedPhotos.values()]} />
@@ -165,14 +168,8 @@ function Hero({ slides }: { slides: { photo: Photo; placeName: string }[] }) {
           >
             {copy.nav.events}
           </a>
-          <a
-            href={lp('/offre-tourist')}
-            className="hidden whitespace-nowrap text-sm text-cream/85 underline-offset-4 transition hover:text-cream hover:underline sm:inline"
-          >
-            {copy.nav.touristOffer}
-          </a>
           <ProAuthButton className="hidden whitespace-nowrap text-sm text-cream/85 underline-offset-4 transition hover:text-cream hover:underline sm:block" />
-          <AddSpotLink from="landing-nav" variant="pill-light" className="hidden sm:inline-flex" />
+          <AddSpotLink from="landing-nav" variant="text-light" className="hidden whitespace-nowrap sm:inline-flex" />
           <a
             href={lp('/explore')}
             className="hidden whitespace-nowrap rounded-pill border border-cream/40 px-4 py-1.5 sm:inline-block text-sm transition hover:border-cream hover:bg-cream hover:text-charcoal"
@@ -294,21 +291,19 @@ function Manifesto() {
           </Reveal>
 
           <Reveal delay={0.1}>
-            <div className="mt-14 grid gap-8 text-[15px] leading-relaxed text-charcoal-700 sm:grid-cols-2 sm:gap-12">
-              <p className="first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-serif first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-charcoal">
-                {c.body[0]}
-              </p>
+            <div className="mt-12 grid gap-6 text-[17px] leading-[1.7] text-charcoal sm:grid-cols-2 sm:gap-12 sm:text-[18px]">
+              <p>{c.body[0]}</p>
               <p>{c.body[1]}</p>
             </div>
           </Reveal>
 
           <Reveal delay={0.15}>
-            <dl className="mt-16 grid grid-cols-3 border-t border-sand-200">
+            <dl className="mt-12 grid grid-cols-3 border-t border-sand-200">
               {figures.map((f) => (
                 <div key={f.label} className="pt-6 pr-4">
                   <dt className="sr-only">{f.label}</dt>
-                  <dd className="font-serif text-4xl tabular-nums sm:text-5xl">{f.value}</dd>
-                  <dd className="mt-2 text-xs leading-snug text-charcoal-500 sm:text-sm">{f.label}</dd>
+                  <dd className="font-serif text-5xl tabular-nums text-terracotta-700 sm:text-7xl">{f.value}</dd>
+                  <dd className="mt-2 text-sm leading-snug text-charcoal-700 sm:text-base">{f.label}</dd>
                 </div>
               ))}
             </dl>
@@ -331,6 +326,20 @@ interface TripCard {
 
 function Escapes({ trips }: { trips: TripCard[] }) {
   const c = useLanding().copy.escapes;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
+  const onScroll = () => {
+    const el = rowRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setProgress(max > 0 ? el.scrollLeft / max : 1);
+  };
+  useEffect(onScroll, []);
+  const go = (dir: 1 | -1) => {
+    const el = rowRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(300, el.clientWidth * 0.8), behavior: 'smooth' });
+  };
   return (
     <section className="border-t border-sand-200 py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-5 sm:px-10">
@@ -345,10 +354,47 @@ function Escapes({ trips }: { trips: TripCard[] }) {
         </Reveal>
       </div>
 
-      <div className="no-scrollbar mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 sm:gap-5 sm:scroll-px-10 sm:px-10 xl:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))]">
+      <div
+        ref={rowRef}
+        onScroll={onScroll}
+        className="no-scrollbar mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 sm:gap-5 sm:scroll-px-10 sm:px-10 xl:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))]"
+      >
         {trips.map((t, i) => (
           <TripCardView key={t.itinerary.id} trip={t} index={i} />
         ))}
+      </div>
+
+      <div className="mx-auto mt-6 flex max-w-6xl items-center gap-5 px-5 sm:px-10">
+        <div
+          role="progressbar"
+          aria-label={c.progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="h-0.5 flex-1 overflow-hidden rounded-full bg-sand-200"
+        >
+          <div className="h-full rounded-full bg-charcoal transition-[width] duration-200" style={{ width: `${Math.max(12, progress * 100)}%` }} />
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            disabled={progress <= 0.01}
+            aria-label={c.prev}
+            className="grid h-11 w-11 place-items-center rounded-full border border-charcoal/30 text-charcoal transition hover:bg-charcoal hover:text-cream disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-charcoal"
+          >
+            <Arrow className="rotate-180" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            disabled={progress >= 0.99}
+            aria-label={c.next}
+            className="grid h-11 w-11 place-items-center rounded-full border border-charcoal/30 text-charcoal transition hover:bg-charcoal hover:text-cream disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-charcoal"
+          >
+            <Arrow />
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -416,6 +462,7 @@ function Atlas({ vignettes }: { vignettes: VignetteCard[] }) {
   const rows = [vignettes.slice(0, half), vignettes.slice(half)];
   const { catalog, copy } = useLanding();
   const c = copy.atlas;
+  const [paused, setPaused] = useState(false);
 
   return (
     <section className="overflow-hidden border-t border-sand-200 bg-sand-50 py-24 sm:py-32">
@@ -427,11 +474,22 @@ function Atlas({ vignettes }: { vignettes: VignetteCard[] }) {
               {c.title(catalog.places.length)}
             </h2>
           </div>
-          <p className="self-end text-sm leading-relaxed text-charcoal-500 lg:col-span-5 lg:col-start-8">{c.intro}</p>
+          <div className="flex flex-col items-start gap-4 self-end lg:col-span-5 lg:col-start-8">
+            <p className="text-sm leading-relaxed text-charcoal-500">{c.intro}</p>
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-pressed={paused}
+              className="inline-flex items-center gap-2 rounded-pill border border-charcoal/30 px-4 py-2 text-sm text-charcoal transition hover:bg-charcoal hover:text-cream"
+            >
+              <span aria-hidden className="text-[10px] leading-none">{paused ? '▶' : '❚❚'}</span>
+              {paused ? c.play : c.pause}
+            </button>
+          </div>
         </Reveal>
       </div>
 
-      <div className="atlas-marquee mt-14 flex flex-col gap-5">
+      <div className={`atlas-marquee mt-14 flex flex-col gap-5 ${paused ? 'atlas-paused' : ''}`}>
         {rows.map((row, r) => (
           <div key={r} className="flex w-max">
             {[0, 1].map((copy) => (
@@ -509,20 +567,31 @@ function TouristBand() {
   const lp = useLocalePath();
   const c = TOURIST_COPY[locale];
   return (
-    <section className="border-t border-sand-200 px-5 py-14 sm:px-10 sm:py-16">
-      <Reveal className="mx-auto flex max-w-6xl flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl">
+    <section className="px-5 py-12 sm:px-10 sm:py-16">
+      <Reveal className="relative mx-auto flex max-w-6xl flex-col gap-8 overflow-hidden rounded-3xl border border-terracotta-200 bg-terracotta-50 px-6 py-10 sm:px-12 sm:py-14 lg:flex-row lg:items-center lg:justify-between">
+        <svg
+          aria-hidden
+          viewBox="0 0 400 220"
+          fill="none"
+          className="pointer-events-none absolute -right-10 top-1/2 hidden h-64 w-auto -translate-y-1/2 text-terracotta-300/70 lg:block"
+        >
+          <path d="M10 190 C80 190 70 90 150 100 S230 180 290 110 S340 30 390 40" stroke="currentColor" strokeWidth="2" strokeDasharray="3 7" strokeLinecap="round" />
+          <circle cx="10" cy="190" r="6" fill="currentColor" />
+          <circle cx="390" cy="40" r="9" stroke="currentColor" strokeWidth="2" />
+        </svg>
+        <div className="relative max-w-2xl">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-terracotta-700">{c.kicker}</p>
-          <h2 className="mt-2 font-serif text-2xl leading-tight tracking-tight text-charcoal sm:text-3xl">{c.title}</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-charcoal-500">{c.text}</p>
+          <h2 className="mt-3 font-serif text-3xl leading-tight tracking-tight text-charcoal sm:text-4xl">{c.title}</h2>
+          <p className="mt-4 text-base leading-relaxed text-charcoal-500">{c.text}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <TouristWhatsAppButton source="home-band" />
+        <div className="relative flex flex-col items-start gap-4 lg:mr-40 lg:items-center">
+          <TouristWhatsAppButton source="home-band" variant="accent" className="px-7 py-3.5" />
           <a
             href={lp('/offre-tourist')}
-            className="text-sm text-charcoal underline decoration-sand-300 underline-offset-4 hover:decoration-charcoal"
+            className="inline-flex items-center gap-2 rounded-pill border border-charcoal/30 px-5 py-2 text-sm text-charcoal transition hover:border-charcoal hover:bg-charcoal hover:text-cream"
           >
             {c.more}
+            <Arrow />
           </a>
         </div>
       </Reveal>
@@ -536,13 +605,11 @@ function TouristBand() {
 
 const PRO_COPY = {
   fr: {
-    title: 'Vous êtes guide ou agence ?',
-    text: 'Faites-vous connaître des voyageurs : un compte avec votre e-mail et un mot de passe, et vous modifiez votre fiche quand vous voulez. Les voyageurs vous écrivent directement sur WhatsApp.',
+    title: 'Vous êtes guide ou agence\u00a0?',
     list: 'Voir les guides et agences',
   },
   en: {
     title: 'Are you a guide or an agency?',
-    text: 'Get known by travellers: create an account with your e-mail and a password, and change your listing whenever you like. Travellers write to you directly on WhatsApp.',
     list: 'See guides and agencies',
   },
 } as const;
@@ -551,14 +618,13 @@ function ProSection() {
   const { locale } = useLocale();
   const c = PRO_COPY[locale];
   return (
-    <section id="guides" className="border-t border-sand-200 bg-sand-50 px-5 py-24 sm:px-10 sm:py-32">
-      <Reveal className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:items-start">
+    <section id="guides" className="border-t border-sand-200 bg-sand-50 px-5 py-12 sm:px-10 sm:py-14">
+      <Reveal className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-16">
         <div>
-          <h2 className="font-serif text-4xl leading-[1.08] tracking-tight text-charcoal sm:text-5xl">{c.title}</h2>
-          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-charcoal-500">{c.text}</p>
+          <h2 className="font-serif text-2xl leading-tight tracking-tight text-charcoal sm:text-3xl">{c.title}</h2>
           <a
             href={locale === 'fr' ? '/guides' : '/en/guides'}
-            className="mt-6 inline-block text-sm text-charcoal underline decoration-sand-300 underline-offset-4 hover:decoration-charcoal"
+            className="mt-3 inline-block text-sm text-charcoal underline decoration-sand-300 underline-offset-4 hover:decoration-charcoal"
           >
             {c.list}
           </a>

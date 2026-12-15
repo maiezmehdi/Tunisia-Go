@@ -57,6 +57,17 @@ export default function MyTripView({ photos, community = NO_PLACES, overrides = 
   const sameAsMine = shared !== null && trip.ready && shared.join(',') === trip.ids.join(',');
   const viewingShared = shared !== null && !sameAsMine;
 
+  // "PDF" from the account: open the trip and bring up the print dialog.
+  useEffect(() => {
+    if (!trip.ready || trip.ids.length === 0) return;
+    if (new URLSearchParams(window.location.search).get('print') !== '1') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('print');
+    window.history.replaceState(null, '', url);
+    const timer = window.setTimeout(() => window.print(), 900);
+    return () => window.clearTimeout(timer);
+  }, [trip.ready, trip.ids.length]);
+
   const dropShared = () => {
     setShared(null);
     const url = new URL(window.location.href);

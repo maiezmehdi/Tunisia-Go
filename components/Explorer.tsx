@@ -11,6 +11,7 @@ import BrandLogo from '@/components/BrandLogo';
 import EditorialFeed from '@/components/EditorialFeed';
 import ItinerarySelector from '@/components/ItinerarySelector';
 import LanguageSwitch from '@/components/LanguageSwitch';
+import HeaderMenu from '@/components/HeaderMenu';
 import MobileMenu from '@/components/MobileMenu';
 import MyTripLink from '@/components/MyTripLink';
 import SoundToggle from '@/components/SoundToggle';
@@ -18,6 +19,7 @@ import OfflineBadge from '@/components/OfflineBadge';
 import { seasonFor } from '@/data/seasons';
 import { track } from '@/lib/analytics';
 import CategoryGlyph from '@/components/CategoryGlyph';
+import { CATEGORY_COLORS } from '@/lib/categoryGlyphs';
 import { CATEGORIES } from '@/data/tunisiaData';
 import type { CategoryId, Itinerary, Photo, Place } from '@/data/types';
 import { applyOverrides, type PlaceOverride } from '@/lib/placeOverrides';
@@ -196,7 +198,14 @@ export default function Explorer({
             active={!allOn && activeCategories.has(c.id)}
             onClick={() => toggleCategory(c.id)}
           >
-            <CategoryGlyph category={c.id} />
+            {/* The same colour and icon as the pins on the map. */}
+            <span
+              aria-hidden
+              className="grid h-5 w-5 place-items-center rounded-full text-white"
+              style={{ background: CATEGORY_COLORS[c.id] }}
+            >
+              <CategoryGlyph category={c.id} className="h-3 w-3" />
+            </span>
             {c.short} <Count>{counts[c.id]}</Count>
           </FilterPill>
         ))}
@@ -226,7 +235,7 @@ export default function Explorer({
 
         <div className="hidden items-center gap-5 lg:flex">
           <OfflineBadge />
-          <AddSpotLink from="header" />
+          <AddSpotLink from="header" variant="text" />
           <HeaderLinks />
           <SoundToggle label />
           <LanguageSwitch />
@@ -262,6 +271,7 @@ export default function Explorer({
             selectedId={selectedId}
             itinerary={itinerary}
             onSelect={handleSelect}
+            onMapClick={selectedId ? handleClose : undefined}
             layoutKey={viewMode}
           />
 
@@ -289,6 +299,7 @@ export default function Explorer({
               selectedPlaceId={selectedId}
               onChange={handleItinerary}
               onSelectStop={handleSelect}
+              onPanelOpen={handleClose}
               month={month}
               photos={photos}
             />
@@ -315,16 +326,12 @@ function HeaderLinks() {
     'whitespace-nowrap text-sm text-charcoal-500 underline-offset-4 transition hover:text-charcoal hover:underline';
   return (
     <nav aria-label={t.travelTools} className="flex items-center gap-4">
-      <MyTripLink className={link} />
+      {/* The trip is the heart of the site: a button, not a link among others. */}
+      <MyTripLink className="whitespace-nowrap rounded-pill bg-charcoal px-4 py-1.5 text-sm text-cream transition hover:bg-terracotta" />
       <a href={lp('/evenements')} className={link}>
         {t.events}
       </a>
-      <a href={lp('/guides')} className={link}>
-        {t.guides}
-      </a>
-      <a href={lp('/pratique')} className={link}>
-        {t.practical}
-      </a>
+      <HeaderMenu linkClass={link} />
       <ProAuthButton className={link} />
     </nav>
   );

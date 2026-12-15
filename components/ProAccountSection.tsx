@@ -26,7 +26,7 @@ export default function ProAccountSection() {
   const { tokens, account, open } = useProAuth();
   const c = COPY[locale];
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <p className="max-w-md text-[15px] leading-relaxed text-charcoal-500">{c.intro}</p>
       <div className="flex flex-wrap gap-3">
         {tokens ? (

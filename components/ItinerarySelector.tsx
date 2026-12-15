@@ -20,6 +20,8 @@ export interface ItinerarySelectorProps {
   selectedPlaceId: string | null;
   onChange: (itineraryId: string | null) => void;
   onSelectStop: (placeId: string) => void;
+  /** Called when the visitor opens the road trips panel, so the place sheet can make room (one panel at a time). */
+  onPanelOpen?: () => void;
   /** Photos per place, saved with the trip for offline use. */
   photos: Record<string, Photo[]>;
   /** Travel month picked in the header (0 = January), to flag stops to avoid. */
@@ -34,6 +36,7 @@ export default function ItinerarySelector({
   selectedPlaceId,
   onChange,
   onSelectStop,
+  onPanelOpen,
   photos,
   month = null,
 }: ItinerarySelectorProps) {
@@ -98,6 +101,8 @@ export default function ItinerarySelector({
     if (selectedPlaceId) {
       setCollapsed(true);
       setSheetOpen(false);
+      // One panel at a time: the road trips list folds back into its button while a place sheet is open.
+      setDeskOpen(false);
     }
   }, [selectedPlaceId]);
 
@@ -291,7 +296,10 @@ export default function ItinerarySelector({
         <div className="pointer-events-auto flex items-center rounded-pill border border-sand-200 bg-cream/95 shadow-soft backdrop-blur-md">
           <button
             type="button"
-            onClick={() => setSheetOpen(true)}
+            onClick={() => {
+              onPanelOpen?.();
+              setSheetOpen(true);
+            }}
             aria-expanded={false}
             className="flex max-w-[60vw] items-center gap-2 py-2 pl-4 pr-3 text-sm text-charcoal"
           >
@@ -319,6 +327,7 @@ export default function ItinerarySelector({
           type="button"
           onClick={() => {
             setHint(false);
+            onPanelOpen?.();
             setDeskOpen(true);
           }}
           aria-expanded={false}

@@ -81,9 +81,26 @@ export default function InstallPrompt() {
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
     // Wait a little, and for the cookie choice, so two banners never stack.
-    const timer = window.setTimeout(() => setReady(true), DELAY);
+    // and for a real interaction (a tap or a key press), not just the page being opened.
+    let waited = false;
+    let touched = false;
+    const check = () => {
+      if (waited && touched) setReady(true);
+    };
+    const onTouch = () => {
+      touched = true;
+      check();
+    };
+    window.addEventListener('pointerdown', onTouch, { once: true });
+    window.addEventListener('keydown', onTouch, { once: true });
+    const timer = window.setTimeout(() => {
+      waited = true;
+      check();
+    }, DELAY);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', onTouch);
+      window.removeEventListener('keydown', onTouch);
       window.removeEventListener('beforeinstallprompt', onPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };

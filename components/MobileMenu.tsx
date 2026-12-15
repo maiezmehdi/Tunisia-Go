@@ -58,18 +58,20 @@ export default function MobileMenu({ tone = 'dark' }: { tone?: 'dark' | 'light' 
             className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-sand-200 bg-cream px-5 py-2 shadow-soft"
           >
             <AddSpotLink from="mobile-menu" variant="primary" className="mb-2 mt-2 w-full justify-center" />
-            <MyTripLink className={`${link} border-t border-sand-200`} />
+            <MyTripLink className="mb-1 block rounded-pill bg-charcoal px-4 py-2 text-center text-sm text-cream transition hover:bg-terracotta" />
             <a href={lp('/evenements')} className={`${link} border-t border-sand-200`}>
               {t.events}
             </a>
-            <a href={lp('/guides')} className={`${link} border-t border-sand-200`}>
-              {t.guides}
-            </a>
+            <div className="flex border-t border-sand-200">
+              <a href={lp('/guides')} className={`${link} flex-1`}>
+                {t.guides}
+              </a>
+              <a href={lp('/pratique')} className={`${link} flex-1 border-l border-sand-200 pl-4`}>
+                {t.practical}
+              </a>
+            </div>
             <a href={lp('/offre-tourist')} className={`${link} border-t border-sand-200`}>
               {t.touristOffer}
-            </a>
-            <a href={lp('/pratique')} className={`${link} border-t border-sand-200`}>
-              {t.practical}
             </a>
             <ProAuthButton className={`${link} w-full border-t border-sand-200 text-left`} />
 

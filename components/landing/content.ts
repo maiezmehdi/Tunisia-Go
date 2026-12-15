@@ -169,11 +169,16 @@ export interface LandingCopy {
     intro: string;
     meta: (days: number, stops: number, km: string) => string;
     seeTrip: string;
+    prev: string;
+    next: string;
+    progress: string;
   };
   atlas: {
     label: string;
     title: (spots: number) => string;
     intro: string;
+    pause: string;
+    play: string;
   };
   finale: {
     label: string;
@@ -232,12 +237,17 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       intro: 'Choisissez une échappée : la carte s’ouvre directement sur l’itinéraire, étape par étape.',
       meta: (days, stops, km) => `${days} jours · ${stops} étapes · env. ${km}`,
       seeTrip: 'Voir l’itinéraire',
+      prev: 'Échappées précédentes',
+      next: 'Échappées suivantes',
+      progress: 'Progression des échappées',
     },
     atlas: {
       label: 'L’atlas',
       title: (spots) => `Un pays en ${spots} fragments.`,
       intro:
         'Chaque spot a sa fiche : son histoire, ses coutumes, ce qu’on y mange, la meilleure saison et les contacts utiles pour s’y rendre.',
+      pause: 'Mettre en pause',
+      play: 'Reprendre',
     },
     finale: {
       label: 'Le départ',
@@ -293,12 +303,17 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       intro: 'Pick an escape: the map opens straight onto the route, stop by stop.',
       meta: (days, stops, km) => `${days} days · ${stops} stops · approx. ${km}`,
       seeTrip: 'See the route',
+      prev: 'Previous escapes',
+      next: 'Next escapes',
+      progress: 'Escapes progress',
     },
     atlas: {
       label: 'The atlas',
       title: (spots) => `A country in ${spots} fragments.`,
       intro:
         'Every spot has its own page: its history, its customs, what to eat there, the best season and the contacts you need to get there.',
+      pause: 'Pause',
+      play: 'Play',
     },
     finale: {
       label: 'Setting off',

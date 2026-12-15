@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 
 import ProProfileFields, { type ProProfile } from '@/components/ProProfileFields';
+import { PRO_ACTIVITIES, PRO_LANGUAGES } from '@/lib/pros';
 import ProSteps, { PRO_STEP_LABELS } from '@/components/ProSteps';
 
 import { BIO_MAX, EXPERIENCE_MAX } from '@/lib/pros';
@@ -24,6 +25,25 @@ const COPY = {
     consent:
       'J’accepte que mon nom et mon numéro WhatsApp soient affichés publiquement sur Tunisia Go, pour que les voyageurs puissent me contacter.',
     next: 'Continuer',
+    title2: 'Parlez-nous de vous.',
+    lead2: 'Les voyageurs vous écriront directement sur WhatsApp.',
+    title3: 'Votre profil.',
+    lead3: 'Ce que les voyageurs liront sur votre fiche.',
+    title4: 'Dernière étape.',
+    lead4: 'Relisez, puis envoyez votre fiche.',
+    eyebrow: 'Créer ma fiche · environ 2 minutes',
+    cardBadge: 'Avec votre carte : publication immédiate',
+    cardLabel: 'Numéro de carte professionnelle de guide',
+    optional: '(facultatif)',
+    cardNoCard: 'Sans carte, pas de problème : nous vérifions votre fiche à la main, sous 48 h.',
+    nameAgencyNote: '(pour une agence : « Nom de l’agence »)',
+    previewTitle: 'Ce que verront les voyageurs',
+    previewName: '[Votre nom]',
+    previewBio: '[Votre présentation apparaîtra ici.]',
+    previewCta: 'Écrire sur WhatsApp',
+    whyTitle: 'Pourquoi remplir votre fiche ?',
+    whyText:
+      'Les voyageurs préparent leur road trip sur Tunisia Go, puis contactent directement les guides et agences listés, sans commission.',
     back: 'Retour',
     send: 'Envoyer',
     sending: 'Envoi…',
@@ -54,6 +74,25 @@ const COPY = {
     socialsHint: 'Instagram, Facebook or a website. We check the listing before publishing it.',
     consent: 'I agree that my name and WhatsApp number are shown publicly on Tunisia Go, so travellers can contact me.',
     next: 'Continue',
+    title2: 'Tell us about you.',
+    lead2: 'Travellers will write to you directly on WhatsApp.',
+    title3: 'Your profile.',
+    lead3: 'What travellers will read on your listing.',
+    title4: 'Last step.',
+    lead4: 'Check it, then send your listing.',
+    eyebrow: 'Create my listing · about 2 minutes',
+    cardBadge: 'With your card: published right away',
+    cardLabel: 'Professional guide card number',
+    optional: '(optional)',
+    cardNoCard: 'No card? No problem: we check your listing by hand, within 48 h.',
+    nameAgencyNote: '(for an agency: “Agency name”)',
+    previewTitle: 'What travellers will see',
+    previewName: '[Your name]',
+    previewBio: '[Your introduction will appear here.]',
+    previewCta: 'Write on WhatsApp',
+    whyTitle: 'Why fill in your listing?',
+    whyText:
+      'Travellers plan their road trip on Tunisia Go, then contact the listed guides and agencies directly, with no commission.',
     back: 'Back',
     send: 'Send',
     sending: 'Sending…',
@@ -73,12 +112,9 @@ const COPY = {
   },
 } as const;
 
-const field =
-  'mt-1.5 w-full rounded-2xl border border-sand-200 bg-white px-4 py-2.5 text-[15px] text-charcoal outline-none transition placeholder:text-charcoal-300 focus:border-charcoal';
-
 /** Steps 2 to 4 of the sign-up (the account is step 1): status and contact, profile, then consent and send. */
 export default function ProSignup({ accessToken, onExpired }: { accessToken: string; onExpired: () => void }) {
-  const { locale } = useLocale();
+  const { locale, catalog } = useLocale();
   const c = COPY[locale];
   const openedAt = useRef(Date.now());
   const [kind, setKind] = useState<'guide' | 'agency'>('guide');
@@ -105,6 +141,9 @@ export default function ProSignup({ accessToken, onExpired }: { accessToken: str
   const [step, setStep] = useState<2 | 3 | 4>(2);
   const [stepError, setStepError] = useState('');
 
+  // The +216 prefix is shown next to the field: a number typed with its own + code is kept as it is.
+  const fullWhatsapp = /^\s*\+/.test(whatsapp) || !whatsapp.trim() ? whatsapp : `+216 ${whatsapp.trim()}`;
+
   const fail = (message: string) => {
     setState('error');
     setError(message);
@@ -121,7 +160,7 @@ export default function ProSignup({ accessToken, onExpired }: { accessToken: str
         body: JSON.stringify({
           kind,
           name,
-          whatsapp,
+          whatsapp: fullWhatsapp,
           bio: profile.bio,
           experience: profile.experience,
           languages: profile.languages,
@@ -176,7 +215,7 @@ export default function ProSignup({ accessToken, onExpired }: { accessToken: str
 
   const goNext = () => {
     if (step === 2) {
-      if (name.trim().length < 2 || whatsapp.replace(/\D/g, '').length < 8) return setStepError(c.invalid);
+      if (name.trim().length < 2 || fullWhatsapp.replace(/\D/g, '').length < 8) return setStepError(c.invalid);
       if (kind === 'agency' && socials.trim().length < 3) return setStepError(c.needSocials);
     }
     setStepError('');
@@ -188,153 +227,261 @@ export default function ProSignup({ accessToken, onExpired }: { accessToken: str
     setStep((step - 1) as 2 | 3);
   };
 
+  const input =
+    'min-h-12 w-full rounded-xl border border-[#CFC8BA] bg-white px-4 text-base text-charcoal outline-none transition placeholder:text-[#7A746A] focus:border-charcoal';
+  const btnBack =
+    'min-h-12 rounded-pill border border-[#CFC8BA] bg-white px-5 text-[15px] font-medium text-charcoal transition hover:border-charcoal';
+  const btnNext =
+    'min-h-12 rounded-pill bg-terracotta-700 px-7 text-[15px] font-semibold text-white transition hover:bg-charcoal disabled:opacity-60';
+  const placeOf = profile.placeId ? catalog.placeById[profile.placeId] : undefined;
+  const langs = profile.languages.map((id) => PRO_LANGUAGES.find((l) => l.id === id)?.[locale]).filter(Boolean);
+  const acts = profile.activities.map((id) => PRO_ACTIVITIES.find((a) => a.id === id)?.[locale]).filter(Boolean);
+  const chips = [...langs, ...acts].slice(0, 6);
+  const titles = { 2: [c.title2, c.lead2], 3: [c.title3, c.lead3], 4: [c.title4, c.lead4] } as const;
+
   return (
-    <form onSubmit={submit} noValidate>
-      <ProSteps steps={PRO_STEP_LABELS[locale]} current={step} />
-      <div className="space-y-5">
-        {step === 2 && (
-          <>
-            <fieldset>
-              <legend className="text-sm font-medium text-charcoal">{c.status}</legend>
-              <div className="mt-2 flex gap-2">
-                {(['guide', 'agency'] as const).map((k) => (
-                  <label
-                    key={k}
-                    className={`cursor-pointer rounded-pill border px-4 py-1.5 text-sm transition ${
-                      kind === k
-                        ? 'border-charcoal bg-charcoal text-cream'
-                        : 'border-sand-200 bg-white text-charcoal-700 hover:border-charcoal-300'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="kind"
-                      value={k}
-                      checked={kind === k}
-                      onChange={() => setKind(k)}
-                      className="sr-only"
-                    />
-                    {c[k]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3.5">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-terracotta-700">{c.eyebrow}</p>
+        <ProSteps steps={PRO_STEP_LABELS[locale]} current={step} />
+      </div>
 
-            <label className="block text-sm font-medium text-charcoal">
-              {c.name[kind]}
-              <input
-                className={`${field} font-normal`}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={80}
-                autoComplete="name"
-                required
-              />
-            </label>
+      <div className="flex flex-wrap items-start gap-8">
+        <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-6 rounded-[20px] border border-sand-200 bg-white p-8">
+          <div className="flex flex-col gap-1.5">
+            <h2 className="font-serif text-[34px] font-normal leading-[1.1]">{titles[step][0]}</h2>
+            <p className="text-[15px] leading-normal text-[#5F5A52]">{titles[step][1]}</p>
+          </div>
 
-            <label className="block text-sm font-medium text-charcoal">
-              {c.whatsapp}
-              <input
-                className={`${field} font-normal`}
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
-                maxLength={30}
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="+216"
-                required
-              />
-              <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.whatsappHint}</span>
-            </label>
+          {step === 2 && (
+            <>
+              <fieldset className="flex flex-col gap-2.5">
+                <legend className="mb-2.5 text-sm font-semibold">{c.status}</legend>
+                <div className="flex flex-wrap gap-3">
+                  {(['guide', 'agency'] as const).map((k) => (
+                    <label
+                      key={k}
+                      className={`flex min-h-16 flex-[1_1_180px] cursor-pointer items-center gap-3 rounded-[14px] px-[18px] text-[15px] transition ${
+                        kind === k
+                          ? 'border-[1.5px] border-terracotta-700 bg-[#FBEDE7] font-semibold'
+                          : 'border border-[#CFC8BA] bg-white font-medium hover:border-charcoal'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="kind"
+                        value={k}
+                        checked={kind === k}
+                        onChange={() => setKind(k)}
+                        className="sr-only"
+                      />
+                      <svg
+                        width="22"
+                        height="22"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke={kind === k ? '#B04A30' : '#5F5A52'}
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        {k === 'guide' ? (
+                          <>
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
+                          </>
+                        ) : (
+                          <>
+                            <path d="M4 21V8l8-5 8 5v13" />
+                            <path d="M9 21v-6h6v6" />
+                          </>
+                        )}
+                      </svg>
+                      {c[k]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
-            {kind === 'guide' ? (
-              <label className="block text-sm font-medium text-charcoal">
-                {c.card}
+              <div className="flex flex-col gap-2">
+                <label htmlFor="pro-name" className="text-sm font-semibold">
+                  {c.name[kind]}
+                  {kind === 'guide' && <span className="font-normal text-[#5F5A52]"> {c.nameAgencyNote}</span>}
+                </label>
                 <input
-                  className={`${field} font-normal`}
-                  value={card}
-                  onChange={(e) => setCard(e.target.value)}
-                  maxLength={40}
-                  autoComplete="off"
-                />
-                <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.cardHint}</span>
-              </label>
-            ) : (
-              <label className="block text-sm font-medium text-charcoal">
-                {c.socials}
-                <input
-                  className={`${field} font-normal`}
-                  value={socials}
-                  onChange={(e) => setSocials(e.target.value)}
-                  maxLength={200}
-                  autoComplete="off"
+                  id="pro-name"
+                  className={input}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={80}
+                  autoComplete="name"
+                  placeholder={c.previewName}
                   required
                 />
-                <span className="mt-1 block text-xs font-normal text-charcoal-500">{c.socialsHint}</span>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label htmlFor="pro-wa" className="text-sm font-semibold">
+                  {c.whatsapp}
+                </label>
+                <div className="flex gap-2.5">
+                  <span className="flex min-h-12 shrink-0 items-center rounded-xl border border-[#CFC8BA] bg-white px-3.5 text-base">
+                    +216
+                  </span>
+                  <input
+                    id="pro-wa"
+                    className={`${input} min-w-0 flex-1`}
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    maxLength={30}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="20 123 456"
+                    required
+                  />
+                </div>
+                <span className="text-[13px] text-[#5F5A52]">{c.whatsappHint}</span>
+              </div>
+
+              {kind === 'guide' ? (
+                <div className="flex flex-col gap-2.5 rounded-[14px] border border-sand-200 bg-[#F6F2E8] p-[18px]">
+                  <span className="inline-flex items-center gap-2 self-start rounded-pill bg-[#DDEFE0] px-3 py-1.5 text-[13px] font-semibold text-[#1E5B2C]">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="M4 12.5l5 5L20 6.5" />
+                    </svg>
+                    {c.cardBadge}
+                  </span>
+                  <label htmlFor="pro-card" className="text-sm font-semibold">
+                    {c.cardLabel} <span className="font-normal text-[#5F5A52]">{c.optional}</span>
+                  </label>
+                  <input
+                    id="pro-card"
+                    className={input}
+                    value={card}
+                    onChange={(e) => setCard(e.target.value)}
+                    maxLength={40}
+                    autoComplete="off"
+                  />
+                  <p className="text-[13px] leading-normal text-[#5F5A52]">{c.cardNoCard}</p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="pro-socials" className="text-sm font-semibold">
+                    {c.socials}
+                  </label>
+                  <input
+                    id="pro-socials"
+                    className={input}
+                    value={socials}
+                    onChange={(e) => setSocials(e.target.value)}
+                    maxLength={200}
+                    autoComplete="off"
+                    required
+                  />
+                  <span className="text-[13px] text-[#5F5A52]">{c.socialsHint}</span>
+                </div>
+              )}
+            </>
+          )}
+
+          {step === 3 && (
+            <ProProfileFields
+              accessToken={accessToken}
+              value={profile}
+              onChange={(patch) => setProfile((p) => ({ ...p, ...patch }))}
+              onExpired={onExpired}
+              bioMax={BIO_MAX}
+              experienceMax={EXPERIENCE_MAX}
+            />
+          )}
+
+          {step === 4 && (
+            <>
+              <label className="flex items-start gap-3 text-sm leading-normal text-charcoal">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  className="mt-px h-5 w-5 shrink-0 accent-terracotta-700"
+                />
+                {c.consent}
               </label>
+              <p className="text-[13px] leading-normal text-[#5F5A52]">{c.changeHint}</p>
+            </>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3.5 pt-1.5">
+            {step > 2 ? (
+              <button type="button" onClick={goBack} className={btnBack}>
+                {c.back}
+              </button>
+            ) : (
+              <span />
             )}
-          </>
-        )}
-
-        {step === 3 && (
-          <ProProfileFields
-            accessToken={accessToken}
-            value={profile}
-            onChange={(patch) => setProfile((p) => ({ ...p, ...patch }))}
-            onExpired={onExpired}
-            bioMax={BIO_MAX}
-            experienceMax={EXPERIENCE_MAX}
-          />
-        )}
-
-        {step === 4 && (
-          <>
-            <label className="flex items-start gap-3 text-sm leading-relaxed text-charcoal-700">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                className="mt-1 h-4 w-4 shrink-0 accent-charcoal"
-              />
-              {c.consent}
-            </label>
-            <p className="text-xs leading-relaxed text-charcoal-500">{c.changeHint}</p>
-          </>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3">
-          {step > 2 && (
-            <button
-              type="button"
-              onClick={goBack}
-              className="rounded-pill border border-sand-200 px-5 py-2.5 text-sm text-charcoal-700 transition hover:border-charcoal-300"
-            >
-              {c.back}
-            </button>
-          )}
-          {step < 4 ? (
-            <button
-              type="button"
-              onClick={goNext}
-              className="rounded-pill bg-charcoal px-5 py-2.5 text-sm text-cream transition hover:bg-charcoal-700"
-            >
-              {c.next}
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={state === 'sending'}
-              className="rounded-pill bg-charcoal px-5 py-2.5 text-sm text-cream transition hover:bg-charcoal-700 disabled:opacity-60"
-            >
-              {state === 'sending' ? c.sending : c.send}
-            </button>
-          )}
+            {step < 4 ? (
+              <button type="button" onClick={goNext} className={btnNext}>
+                {c.next}
+              </button>
+            ) : (
+              <button type="submit" disabled={state === 'sending'} className={btnNext}>
+                {state === 'sending' ? c.sending : c.send}
+              </button>
+            )}
+          </div>
           {(stepError || state === 'error') && (
             <p role="alert" className="text-sm text-terracotta-700">
               {stepError || error}
             </p>
           )}
         </div>
+
+        <aside aria-label={c.previewTitle} className="flex min-w-0 flex-[2_1_300px] flex-col gap-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5F5A52]">{c.previewTitle}</p>
+          <div className="flex flex-col gap-3.5 rounded-[20px] border border-sand-200 bg-white p-[22px] shadow-soft">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-[#E7E2D8] text-[11px] text-[#5F5A52]">
+                {profile.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.photoUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  'Photo'
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-serif text-[22px] leading-[1.15]">{name.trim() || c.previewName}</p>
+                <p className="text-[13px] text-[#5F5A52]">{[c[kind], placeOf?.region].filter(Boolean).join(' · ')}</p>
+              </div>
+            </div>
+            <p className="line-clamp-4 text-sm leading-normal text-[#5F5A52]">{profile.bio.trim() || c.previewBio}</p>
+            {chips.length > 0 && (
+              <div className="flex flex-wrap gap-2 text-[13px]">
+                {chips.map((chip) => (
+                  <span key={chip} className="rounded-pill bg-[#F1EDE3] px-3 py-1.5">
+                    {chip}
+                  </span>
+                ))}
+              </div>
+            )}
+            <span className="flex min-h-[46px] items-center justify-center rounded-pill bg-charcoal text-sm font-semibold text-cream">
+              {c.previewCta}
+            </span>
+          </div>
+          <div className="rounded-2xl bg-charcoal px-5 py-[18px] text-sm leading-normal text-cream">
+            <p className="mb-1.5 font-serif text-lg">{c.whyTitle}</p>
+            <p className="text-[#D9D2C4]">{c.whyText}</p>
+          </div>
+        </aside>
       </div>
     </form>
   );
