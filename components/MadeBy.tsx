@@ -108,7 +108,7 @@ export default function MadeBy({ tone = 'dark', className = '' }: { tone?: 'dark
           </button>
         </li>
       </ul>
-      <TouristBadge tone={tone} lang={locale} className="mt-4" />
+      <TouristBadge lang={locale} className="mt-4" />
     </div>
   );
 }
