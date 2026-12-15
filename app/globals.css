@@ -48,7 +48,7 @@ body {
   display: grid;
   place-items: center;
   border-radius: 9999px;
-  background: #1a1a1a;
+  background: var(--pin, #1a1a1a);
   border: 2.5px solid #faf6f0;
   color: #faf6f0;
   font: 600 11px/1 var(--font-sans), system-ui, sans-serif;
@@ -78,10 +78,24 @@ body {
 .tg-pin.is-dim {
   opacity: 0.25;
 }
-/* Camping and cycling spots: a small icon in their own colour, so they are spotted at a glance. */
-.tg-pin.has-glyph.cat-camping { background: #b04a30; }
-.tg-pin.has-glyph.cat-cycling { background: #5b6b4a; }
+/* Each category has its own colour and icon (set by --pin and the glyph), the same as its filter pill. */
 .tg-pin.has-glyph.is-active { background: #e87a5d; }
+/* Several places close together: one round marker with the count. */
+.tg-cluster { background: transparent; border: none; }
+.tg-cluster-dot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: #1a1a1a;
+  border: 2.5px solid #faf6f0;
+  color: #faf6f0;
+  font: 600 13px/1 var(--font-sans), system-ui, sans-serif;
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.3);
+  transition: transform 160ms ease, background 160ms ease;
+}
+.tg-cluster:hover .tg-cluster-dot { transform: scale(1.1); background: #b04a30; }
 @keyframes tg-pulse {
   0% { transform: scale(0.85); opacity: 1; }
   100% { transform: scale(1.6); opacity: 0; }

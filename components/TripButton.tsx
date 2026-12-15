@@ -23,13 +23,14 @@ export default function TripButton({ placeId }: { placeId: string }) {
         }}
         aria-pressed={inTrip}
         data-tip={inTrip ? t.removeFromTrip : undefined}
-        className={`inline-flex items-center gap-2 rounded-pill border px-4 py-2 text-sm transition ${
+        // Not in the trip yet: the main button of the sheet. In the trip: calm, with a check mark.
+        className={`inline-flex items-center gap-2.5 rounded-pill border px-6 py-3 text-sm font-medium transition ${
           inTrip
-            ? 'border-charcoal bg-charcoal text-cream hover:bg-charcoal-700'
-            : 'border-charcoal-300 text-charcoal hover:border-charcoal'
+            ? 'border-charcoal bg-sand-50 text-charcoal hover:bg-sand-200'
+            : 'border-charcoal bg-charcoal text-cream hover:border-terracotta hover:bg-terracotta'
         }`}
       >
-        <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3">
+        <svg aria-hidden viewBox="0 0 12 12" className="h-3.5 w-3.5">
           {inTrip ? (
             <path d="M1.5 6.2l3 3 6-6.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
           ) : (
@@ -47,7 +48,7 @@ export default function TripButton({ placeId }: { placeId: string }) {
         aria-pressed={liked}
         aria-label={liked ? t.removeFavorite : t.addFavorite}
         title={liked ? t.removeFavorite : t.addFavorite}
-        className={`grid h-10 w-10 place-items-center rounded-full border transition ${
+        className={`grid h-11 w-11 place-items-center rounded-full border transition ${
           liked
             ? 'border-terracotta-700 text-terracotta-700'
             : 'border-charcoal-300 text-charcoal hover:border-charcoal'

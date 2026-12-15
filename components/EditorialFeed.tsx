@@ -8,7 +8,9 @@ import AddSpotLink from '@/components/AddSpotLink';
 import MadeBy from '@/components/MadeBy';
 import { bestMonthsLabel, seasonFor } from '@/data/seasons';
 import type { Photo, Place } from '@/data/types';
+import { track } from '@/lib/analytics';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
+import { useMyTrip } from '@/lib/myTrip';
 
 export interface EditorialFeedProps {
   places: Place[];
@@ -31,6 +33,7 @@ export default function EditorialFeed({
   filters,
 }: EditorialFeedProps) {
   const { t, locale, catalog } = useLocale();
+  const trip = useMyTrip();
   return (
     <div className="no-scrollbar px-5 md:h-full md:overflow-y-auto pb-10 pt-5 sm:px-6">
       <div className="mb-6">
@@ -61,12 +64,13 @@ export default function EditorialFeed({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: Math.min(i * 0.02, 0.2) }}
+              className="relative"
             >
               <button
                 type="button"
                 onClick={() => onSelect(place.id)}
                 aria-current={selected || undefined}
-                className="group flex w-full gap-4 py-4 text-left"
+                className="group flex w-full gap-4 py-4 pr-12 text-left"
               >
                 <Thumb src={cover?.src} name={place.name} />
                 <span className="min-w-0 flex-1 py-0.5">
@@ -90,6 +94,31 @@ export default function EditorialFeed({
                     )}
                   </span>
                 </span>
+              </button>
+              {/* Quick add: the place joins "Mon voyage" without opening its sheet. */}
+              <button
+                type="button"
+                onClick={() => {
+                  const inTrip = trip.has(place.id);
+                  trip.toggle(place.id);
+                  track(inTrip ? 'trip_place_removed' : 'trip_place_added', { place: place.id, from: 'list' });
+                }}
+                aria-pressed={trip.has(place.id)}
+                aria-label={trip.has(place.id) ? t.removeFromTrip : t.addToTrip}
+                title={trip.has(place.id) ? t.removeFromTrip : t.addToTrip}
+                className={`absolute right-0 top-4 grid h-9 w-9 place-items-center rounded-full border transition ${
+                  trip.has(place.id)
+                    ? 'border-charcoal bg-charcoal text-cream'
+                    : 'border-charcoal-300 text-charcoal hover:border-charcoal hover:bg-charcoal hover:text-cream'
+                }`}
+              >
+                <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3">
+                  {trip.has(place.id) ? (
+                    <path d="M1.5 6.2l3 3 6-6.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                  ) : (
+                    <path d="M6 1v10M1 6h10" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                  )}
+                </svg>
               </button>
             </motion.li>
           );

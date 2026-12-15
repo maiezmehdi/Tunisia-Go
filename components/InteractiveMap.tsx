@@ -1,14 +1,16 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
 
 import L from 'leaflet';
+import 'leaflet.markercluster';
 import { useEffect, useMemo, useRef } from 'react';
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
 
 import { PLACE_BY_ID, TUNISIA_CENTER } from '@/data/tunisiaData';
 import type { CategoryId, Itinerary, LatLng, Place } from '@/data/types';
-import { glyphSvg } from '@/lib/categoryGlyphs';
+import { CATEGORY_COLORS, glyphSvg } from '@/lib/categoryGlyphs';
 import { TILE_URL } from '@/lib/tiles';
 
 export interface InteractiveMapProps {
@@ -31,7 +33,7 @@ interface PinOptions {
 }
 
 function pinIcon({ active, dim, stopNumber, category }: PinOptions): L.DivIcon {
-  // Camping and cycling spots get a small icon so they stand out from the other dots.
+  // Every category has its own colour and icon, the same as its filter pill; road trip stops show their number.
   const glyph = stopNumber ? '' : glyphSvg(category);
   const classes = [
     'tg-pin',
@@ -42,10 +44,10 @@ function pinIcon({ active, dim, stopNumber, category }: PinOptions): L.DivIcon {
   ]
     .filter(Boolean)
     .join(' ');
-  const size = stopNumber ? 26 : glyph ? 24 : 16;
+  const size = stopNumber ? 26 : glyph ? 26 : 16;
   return L.divIcon({
     className: 'tg-marker',
-    html: `<div class="${classes}">${glyph || (stopNumber ?? '')}</div>`,
+    html: `<div class="${classes}" style="--pin:${CATEGORY_COLORS[category] ?? '#1a1a1a'}">${glyph || (stopNumber ?? '')}</div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     tooltipAnchor: [0, -size / 2 - 4],
@@ -107,13 +109,66 @@ function MapController({
   useEffect(() => {
     if (!selected) return;
     const zoom = Math.max(map.getZoom(), 9);
-    // The drawer covers the right of the map on larger screens: centre the place in what stays visible.
+    // The place sheet covers the right side of the map (440 px plus its margin, from tablets up; phones show it
+    // full screen): centre the place in the part that stays visible, whatever the width of the map.
     const container = map.getSize();
-    const drawerWidth = container.x >= 900 ? 460 : 0;
-    const point = map.project(selected.coords, zoom).add([drawerWidth / 2, 60]);
+    const sheet = document.querySelector<HTMLElement>('[data-place-drawer]');
+    const wide = window.matchMedia('(min-width: 640px)').matches;
+    const covered = wide ? Math.min((sheet?.offsetWidth ?? 440) + 12, Math.max(0, container.x - 160)) : 0;
+    const point = map.project(selected.coords, zoom).add([covered / 2, 60]);
     map.flyTo(map.unproject(point, zoom), zoom, { duration: 0.9 });
   }, [selected, map]);
 
+  return null;
+}
+
+/**
+ * The pins of every place that is not the open one or a stop of the road trip. Places close together fold into one
+ * round marker with their count, and open up as the visitor zooms in (so Tunis or the Cap Bon stay readable).
+ */
+function ClusteredPins({
+  places,
+  dim,
+  onSelect,
+}: {
+  places: Place[];
+  /** A road trip is shown: the other places fade. */
+  dim: boolean;
+  onSelect: (placeId: string) => void;
+}) {
+  const map = useMap();
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  useEffect(() => {
+    const group = L.markerClusterGroup({
+      maxClusterRadius: 44,
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: true,
+      // Zoomed in far enough, every place gets its own pin.
+      disableClusteringAtZoom: 11,
+      iconCreateFunction: (cluster) =>
+        L.divIcon({
+          className: 'tg-cluster',
+          html: `<div class="tg-cluster-dot">${cluster.getChildCount()}</div>`,
+          iconSize: [38, 38],
+          iconAnchor: [19, 19],
+        }),
+    });
+    for (const place of places) {
+      const marker = L.marker(place.coords, {
+        icon: pinIcon({ active: false, dim, category: place.category }),
+        title: place.name,
+        keyboard: true,
+      });
+      marker.bindTooltip(place.name, { direction: 'top', className: 'tg-tooltip', opacity: 1, offset: [0, -16] });
+      marker.on('click', () => onSelectRef.current(place.id));
+      group.addLayer(marker);
+    }
+    group.addTo(map);
+    return () => {
+      group.remove();
+    };
+  }, [places, dim, map]);
   return null;
 }
 
@@ -142,6 +197,11 @@ export default function InteractiveMap({
   const visible = useMemo(
     () => places.filter((p) => activeCategories.has(p.category) || stopOrder.has(p.id)),
     [places, activeCategories, stopOrder],
+  );
+
+  const clusterPlaces = useMemo(
+    () => visible.filter((p) => p.id !== selectedId && !stopOrder.has(p.id)),
+    [visible, selectedId, stopOrder],
   );
 
   const selected = selectedId ? (places.find((p) => p.id === selectedId) ?? PLACE_BY_ID[selectedId] ?? null) : null;
@@ -178,29 +238,39 @@ export default function InteractiveMap({
         </>
       )}
 
-      {visible.map((place) => {
-        const stopNumber = stopOrder.get(place.id);
-        return (
-          <Marker
-            key={place.id}
-            position={place.coords}
-            icon={pinIcon({
-              active: place.id === selectedId,
-              dim: !!itinerary && !stopNumber,
-              stopNumber,
-              category: place.category,
-            })}
-            zIndexOffset={place.id === selectedId ? 1000 : stopNumber ? 500 : 0}
-            eventHandlers={{ click: () => onSelect(place.id) }}
-            keyboard
-            title={place.name}
-          >
-            <Tooltip direction="top" className="tg-tooltip" opacity={1}>
-              {place.name}
-            </Tooltip>
-          </Marker>
-        );
-      })}
+      {/* The open place and the stops of the road trip keep their own pin; the others can fold into clusters. */}
+      {!still && (
+        <ClusteredPins
+          places={clusterPlaces}
+          dim={!!itinerary}
+          onSelect={onSelect}
+        />
+      )}
+      {visible
+        .filter((p) => still || p.id === selectedId || stopOrder.has(p.id))
+        .map((place) => {
+          const stopNumber = stopOrder.get(place.id);
+          return (
+            <Marker
+              key={place.id}
+              position={place.coords}
+              icon={pinIcon({
+                active: place.id === selectedId,
+                dim: !!itinerary && !stopNumber,
+                stopNumber,
+                category: place.category,
+              })}
+              zIndexOffset={place.id === selectedId ? 1000 : stopNumber ? 500 : 0}
+              eventHandlers={{ click: () => onSelect(place.id) }}
+              keyboard
+              title={place.name}
+            >
+              <Tooltip direction="top" className="tg-tooltip" opacity={1}>
+                {place.name}
+              </Tooltip>
+            </Marker>
+          );
+        })}
 
       <MapController
         selected={selected}

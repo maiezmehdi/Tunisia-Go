@@ -81,8 +81,8 @@ export default function Landing({ photos }: LandingProps) {
       <Hero slides={slides} />
       <Manifesto />
       <Escapes trips={trips} />
-      <Atlas vignettes={vignettes} />
       <TouristBand />
+      <Atlas vignettes={vignettes} />
       <ProSection />
       <Finale />
       <Footer photos={[...usedPhotos.values()]} />
@@ -165,14 +165,8 @@ function Hero({ slides }: { slides: { photo: Photo; placeName: string }[] }) {
           >
             {copy.nav.events}
           </a>
-          <a
-            href={lp('/offre-tourist')}
-            className="hidden whitespace-nowrap text-sm text-cream/85 underline-offset-4 transition hover:text-cream hover:underline sm:inline"
-          >
-            {copy.nav.touristOffer}
-          </a>
           <ProAuthButton className="hidden whitespace-nowrap text-sm text-cream/85 underline-offset-4 transition hover:text-cream hover:underline sm:block" />
-          <AddSpotLink from="landing-nav" variant="pill-light" className="hidden sm:inline-flex" />
+          <AddSpotLink from="landing-nav" variant="text-light" className="hidden whitespace-nowrap sm:inline-flex" />
           <a
             href={lp('/explore')}
             className="hidden whitespace-nowrap rounded-pill border border-cream/40 px-4 py-1.5 sm:inline-block text-sm transition hover:border-cream hover:bg-cream hover:text-charcoal"
@@ -509,20 +503,31 @@ function TouristBand() {
   const lp = useLocalePath();
   const c = TOURIST_COPY[locale];
   return (
-    <section className="border-t border-sand-200 px-5 py-14 sm:px-10 sm:py-16">
-      <Reveal className="mx-auto flex max-w-6xl flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-2xl">
+    <section className="px-5 py-12 sm:px-10 sm:py-16">
+      <Reveal className="relative mx-auto flex max-w-6xl flex-col gap-8 overflow-hidden rounded-3xl border border-terracotta-200 bg-terracotta-50 px-6 py-10 sm:px-12 sm:py-14 lg:flex-row lg:items-center lg:justify-between">
+        <svg
+          aria-hidden
+          viewBox="0 0 400 220"
+          fill="none"
+          className="pointer-events-none absolute -right-10 top-1/2 hidden h-64 w-auto -translate-y-1/2 text-terracotta-300/70 lg:block"
+        >
+          <path d="M10 190 C80 190 70 90 150 100 S230 180 290 110 S340 30 390 40" stroke="currentColor" strokeWidth="2" strokeDasharray="3 7" strokeLinecap="round" />
+          <circle cx="10" cy="190" r="6" fill="currentColor" />
+          <circle cx="390" cy="40" r="9" stroke="currentColor" strokeWidth="2" />
+        </svg>
+        <div className="relative max-w-2xl">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-terracotta-700">{c.kicker}</p>
-          <h2 className="mt-2 font-serif text-2xl leading-tight tracking-tight text-charcoal sm:text-3xl">{c.title}</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-charcoal-500">{c.text}</p>
+          <h2 className="mt-3 font-serif text-3xl leading-tight tracking-tight text-charcoal sm:text-4xl">{c.title}</h2>
+          <p className="mt-4 text-base leading-relaxed text-charcoal-500">{c.text}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <TouristWhatsAppButton source="home-band" />
+        <div className="relative flex flex-col items-start gap-4 lg:mr-40 lg:items-center">
+          <TouristWhatsAppButton source="home-band" variant="accent" className="px-7 py-3.5" />
           <a
             href={lp('/offre-tourist')}
-            className="text-sm text-charcoal underline decoration-sand-300 underline-offset-4 hover:decoration-charcoal"
+            className="inline-flex items-center gap-2 rounded-pill border border-charcoal/30 px-5 py-2 text-sm text-charcoal transition hover:border-charcoal hover:bg-charcoal hover:text-cream"
           >
             {c.more}
+            <Arrow />
           </a>
         </div>
       </Reveal>
@@ -536,13 +541,11 @@ function TouristBand() {
 
 const PRO_COPY = {
   fr: {
-    title: 'Vous êtes guide ou agence ?',
-    text: 'Faites-vous connaître des voyageurs : un compte avec votre e-mail et un mot de passe, et vous modifiez votre fiche quand vous voulez. Les voyageurs vous écrivent directement sur WhatsApp.',
+    title: 'Vous êtes guide ou agence\u00a0?',
     list: 'Voir les guides et agences',
   },
   en: {
     title: 'Are you a guide or an agency?',
-    text: 'Get known by travellers: create an account with your e-mail and a password, and change your listing whenever you like. Travellers write to you directly on WhatsApp.',
     list: 'See guides and agencies',
   },
 } as const;
@@ -551,14 +554,13 @@ function ProSection() {
   const { locale } = useLocale();
   const c = PRO_COPY[locale];
   return (
-    <section id="guides" className="border-t border-sand-200 bg-sand-50 px-5 py-24 sm:px-10 sm:py-32">
-      <Reveal className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:items-start">
+    <section id="guides" className="border-t border-sand-200 bg-sand-50 px-5 py-12 sm:px-10 sm:py-14">
+      <Reveal className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-16">
         <div>
-          <h2 className="font-serif text-4xl leading-[1.08] tracking-tight text-charcoal sm:text-5xl">{c.title}</h2>
-          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-charcoal-500">{c.text}</p>
+          <h2 className="font-serif text-2xl leading-tight tracking-tight text-charcoal sm:text-3xl">{c.title}</h2>
           <a
             href={locale === 'fr' ? '/guides' : '/en/guides'}
-            className="mt-6 inline-block text-sm text-charcoal underline decoration-sand-300 underline-offset-4 hover:decoration-charcoal"
+            className="mt-3 inline-block text-sm text-charcoal underline decoration-sand-300 underline-offset-4 hover:decoration-charcoal"
           >
             {c.list}
           </a>

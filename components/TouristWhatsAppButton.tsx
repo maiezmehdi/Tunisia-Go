@@ -13,6 +13,8 @@ const VARIANTS = {
   solid: 'bg-charcoal text-cream hover:bg-terracotta',
   /** On a dark background (photo, charcoal band). */
   light: 'bg-cream text-charcoal hover:bg-terracotta hover:text-cream',
+  /** Main call to action on a light background (terracotta, as the rest of the site's accents). */
+  accent: 'bg-terracotta-700 text-cream hover:bg-charcoal',
 } as const;
 
 /**
@@ -37,7 +39,7 @@ export default function TouristWhatsAppButton({
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => track('tourist_whatsapp_click', { source, locale })}
-      className={`inline-flex items-center justify-center gap-2.5 rounded-pill px-6 py-3 text-sm font-medium transition ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-pill px-6 py-3 text-sm font-medium transition ${VARIANTS[variant]} ${className}`}
     >
       <MessageCircle aria-hidden className="h-4 w-4" />
       {LABEL[locale]}
