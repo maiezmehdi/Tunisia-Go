@@ -1,10 +1,27 @@
 /**
- * Place for the "Tourist Friendly" badge. Tourist gives an HTML snippet; paste it in `BADGE_HTML` below and the footer
- * shows it. Left empty on purpose: nothing is displayed until the real code is here, and no badge is invented.
+ * "Tourist Friendly" badge, from the code Tourist gives to partners (partners.tourist.com/badges/93775): a link to the
+ * Tunisia Go page on Tourist around an SVG that Tourist hosts. It is the "light horizontal" and "dark horizontal"
+ * version in English, the language Tourist serves by default; nothing here is drawn or invented by the site.
  */
-const BADGE_HTML = '';
+const BADGE_ID = '93775';
+const BADGE_LINK = `https://tourist.com/p/${BADGE_ID}?s=website`;
 
-export default function TouristBadge({ className = '' }: { className?: string }) {
-  if (!BADGE_HTML) return null;
-  return <div className={className} dangerouslySetInnerHTML={{ __html: BADGE_HTML }} />;
+export default function TouristBadge({ tone = 'dark', className = '' }: { tone?: 'dark' | 'light'; className?: string }) {
+  // The footer's "light" tone is light text on a dark band, which takes the dark badge.
+  const theme = tone === 'light' ? 'dark' : 'light';
+  const src = `https://badge.tourist.com/badge/${BADGE_ID}.svg?variant=horizontal&theme=${theme}&msg=discount&lang=en&v=2`;
+  return (
+    <div className={className}>
+      <a href={BADGE_LINK} target="_blank" rel="noopener">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          height={56}
+          alt="Tourist Friendly – special offers for Tourist Card holders"
+          loading="lazy"
+          style={{ border: 0, height: 56, width: 'auto', maxWidth: 'none' }}
+        />
+      </a>
+    </div>
+  );
 }
