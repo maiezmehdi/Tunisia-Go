@@ -15,6 +15,7 @@ export const CLICK_PAGES = [
   'pratique',
   'evenements',
   'compte',
+  'offre-tourist',
   'other',
 ] as const;
 export type ClickPage = (typeof CLICK_PAGES)[number];

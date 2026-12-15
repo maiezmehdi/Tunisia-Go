@@ -1,13 +1,15 @@
 'use client';
 
 import { InstagramIcon, LinkedInIcon, TikTokIcon } from '@/components/ProIcons';
+import TouristBadge from '@/components/TouristBadge';
 import { openConsent } from '@/lib/consent';
 import { useLocale, useLocalePath } from '@/lib/i18n/LocaleProvider';
+import { TOURIST_PROFILE_URL } from '@/lib/touristOffer';
 
 /** "Created with love by Mehdi Maiez", then the site's small links in a wrapping row. */
 export default function MadeBy({ tone = 'dark', className = '' }: { tone?: 'dark' | 'light'; className?: string }) {
   const lp = useLocalePath();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const text = tone === 'light' ? 'text-cream/50' : 'text-charcoal-300';
   const link =
     tone === 'light'
@@ -96,11 +98,17 @@ export default function MadeBy({ tone = 'dark', className = '' }: { tone?: 'dark
           </a>
         </li>
         <li>
+          <a href={TOURIST_PROFILE_URL} target="_blank" rel="noopener" className={anchor}>
+            {t.touristProfile}
+          </a>
+        </li>
+        <li>
           <button type="button" onClick={openConsent} className={anchor}>
             {t.cookies}
           </button>
         </li>
       </ul>
+      <TouristBadge lang={locale} className="mt-4" />
     </div>
   );
 }

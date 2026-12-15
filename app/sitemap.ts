@@ -32,6 +32,7 @@ const PAGES: Entry[] = [
   { path: '/evenements', priority: 0.7, changeFrequency: 'weekly', updated: null },
   { path: '/guides', priority: 0.5, changeFrequency: 'weekly', updated: null },
   { path: '/pratique', priority: 0.7, changeFrequency: 'monthly', updated: '2026-11-05' },
+  { path: '/offre-tourist', priority: 0.6, changeFrequency: 'monthly', updated: '2026-12-15' },
   { path: '/spot-secret', priority: 0.4, changeFrequency: 'yearly', updated: '2026-10-25' },
   // Legal pages: indexable, but low priority.
   { path: '/confidentialite', priority: 0.1, changeFrequency: 'yearly', updated: '2026-11-06' },

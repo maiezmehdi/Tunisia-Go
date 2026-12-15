@@ -141,7 +141,7 @@ export const LANDING_PLACE_IDS = Array.from(
 /* ------------------------------------------------------------------ */
 
 export interface LandingCopy {
-  nav: { openMap: string; events: string };
+  nav: { openMap: string; events: string; touristOffer: string };
   hero: {
     eyebrow: string;
     titleLine1: string;
@@ -199,7 +199,7 @@ export interface LandingCopy {
 
 export const LANDING_COPY: Record<Locale, LandingCopy> = {
   fr: {
-    nav: { openMap: 'Ouvrir la carte', events: 'Événements' },
+    nav: { openMap: 'Ouvrir la carte', events: 'Événements', touristOffer: 'Offre Tourist' },
     hero: {
       eyebrow: 'Guide indépendant · Tunisie',
       titleLine1: 'La Tunisie,',
@@ -259,7 +259,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
     photoCredit: (author, license) => `Photo : ${author} · ${license}`,
   },
   en: {
-    nav: { openMap: 'Open the map', events: 'Events' },
+    nav: { openMap: 'Open the map', events: 'Events', touristOffer: 'Tourist offer' },
     hero: {
       eyebrow: 'Independent guide · Tunisia',
       titleLine1: 'Tunisia,',

@@ -28,6 +28,7 @@ const PAGE_LABELS: Record<string, string> = {
   pratique: 'Pratique',
   evenements: 'Événements',
   compte: 'Mon compte',
+  'offre-tourist': 'Offre Tourist',
   other: 'Autres pages',
 };
 

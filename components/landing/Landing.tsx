@@ -9,6 +9,7 @@ import LanguageSwitch from '@/components/LanguageSwitch';
 import MobileMenu from '@/components/MobileMenu';
 import ProAuthButton from '@/components/ProAuthButton';
 import SoundToggle from '@/components/SoundToggle';
+import TouristWhatsAppButton from '@/components/TouristWhatsAppButton';
 import MadeBy from '@/components/MadeBy';
 import ProAccountSection from '@/components/ProAccountSection';
 import LineArtPortrait from '@/components/landing/LineArtPortrait';
@@ -81,6 +82,7 @@ export default function Landing({ photos }: LandingProps) {
       <Manifesto />
       <Escapes trips={trips} />
       <Atlas vignettes={vignettes} />
+      <TouristBand />
       <ProSection />
       <Finale />
       <Footer photos={[...usedPhotos.values()]} />
@@ -162,6 +164,12 @@ function Hero({ slides }: { slides: { photo: Photo; placeName: string }[] }) {
             className="hidden whitespace-nowrap text-sm text-cream/85 underline-offset-4 transition hover:text-cream hover:underline sm:inline"
           >
             {copy.nav.events}
+          </a>
+          <a
+            href={lp('/offre-tourist')}
+            className="hidden whitespace-nowrap text-sm text-cream/85 underline-offset-4 transition hover:text-cream hover:underline sm:inline"
+          >
+            {copy.nav.touristOffer}
           </a>
           <ProAuthButton className="hidden whitespace-nowrap text-sm text-cream/85 underline-offset-4 transition hover:text-cream hover:underline sm:block" />
           <AddSpotLink from="landing-nav" variant="pill-light" className="hidden sm:inline-flex" />
@@ -474,6 +482,51 @@ function VignetteView({ vignette, tabbable }: { vignette: VignetteCard; tabbable
       <p className="mt-4 font-serif text-lg leading-snug">{caption}</p>
       <p className="mt-1 text-xs uppercase tracking-[0.2em] text-charcoal-300">{place.region}</p>
     </a>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Free itinerary offer (visitors coming from Tourist)                 */
+/* ------------------------------------------------------------------ */
+
+const TOURIST_COPY = {
+  fr: {
+    kicker: 'Offre gratuite',
+    title: 'Votre itinéraire sur mesure, envoyé par WhatsApp',
+    text: 'Un guide road trip à télécharger, puis un itinéraire adapté à vos dates et à vos envies. Gratuit, sans engagement, réponse sous 48 h.',
+    more: 'Voir l’offre',
+  },
+  en: {
+    kicker: 'Free offer',
+    title: 'A tailor-made itinerary, sent on WhatsApp',
+    text: 'A road trip guide to download, then an itinerary built around your dates and interests. Free, no obligation, reply within 48 hours.',
+    more: 'See the offer',
+  },
+} as const;
+
+function TouristBand() {
+  const { locale } = useLocale();
+  const lp = useLocalePath();
+  const c = TOURIST_COPY[locale];
+  return (
+    <section className="border-t border-sand-200 px-5 py-14 sm:px-10 sm:py-16">
+      <Reveal className="mx-auto flex max-w-6xl flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-2xl">
+          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-terracotta-700">{c.kicker}</p>
+          <h2 className="mt-2 font-serif text-2xl leading-tight tracking-tight text-charcoal sm:text-3xl">{c.title}</h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-charcoal-500">{c.text}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <TouristWhatsAppButton source="home-band" />
+          <a
+            href={lp('/offre-tourist')}
+            className="text-sm text-charcoal underline decoration-sand-300 underline-offset-4 hover:decoration-charcoal"
+          >
+            {c.more}
+          </a>
+        </div>
+      </Reveal>
+    </section>
   );
 }
 

@@ -2,6 +2,7 @@
  * Security headers. The Content-Security-Policy lists every outside service the site uses:
  * - Google Fonts (styles and font files)
  * - CARTO map tiles, Wikimedia Commons photos, Supabase (community photos, moderation)
+ * - Tourist (badge image in the footer)
  * - PostHog EU (statistics, loaded only after cookie consent)
  * Add a host here before using a new service, or the browser will block it.
  */
@@ -15,6 +16,8 @@ const IMAGES = [
   // Wikimedia now serves resized photos from thumb.wikimedia.org.
   'https://*.wikimedia.org',
   'https://*.supabase.co',
+  // Tourist Friendly badge in the footer.
+  'https://badge.tourist.com',
 ];
 const POSTHOG = ['https://eu.i.posthog.com', 'https://eu-assets.i.posthog.com', 'https://*.posthog.com'];
 // Vercel's comment toolbar on preview deployments only.
