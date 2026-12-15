@@ -1,49 +1,18 @@
 import type { Metadata } from 'next';
 
 import AccountPage from '@/components/AccountPage';
-import BrandLogo from '@/components/BrandLogo';
-import LanguageSwitch from '@/components/LanguageSwitch';
-import { isLocale, type Locale } from '@/lib/i18n/config';
+import { PLACE_BY_ID } from '@/data/tunisiaData';
+import { loadPhotos } from '@/lib/photos';
 
 type Params = { params: Promise<{ lang: string }> };
-
-const COPY = {
-  fr: {
-    tag: 'Mon compte',
-    title: 'Mon compte',
-    lead: 'Connectez-vous ou créez un compte.',
-    back: 'Accueil',
-    href: '/',
-  },
-  en: { tag: 'My account', title: 'My account', lead: 'Sign in or create an account.', back: 'Home', href: '/en' },
-} as const;
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AccountRoute({ params }: Params) {
-  const { lang } = await params;
-  const locale: Locale = isLocale(lang) ? lang : 'fr';
-  const c = COPY[locale];
-  return (
-    <main className="min-h-dvh bg-cream text-charcoal">
-      <header className="border-b border-sand-200">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <BrandLogo tag={c.tag} size={40} compact />
-          <div className="flex items-center gap-3 sm:gap-5">
-            <LanguageSwitch />
-            <a
-              href={c.href}
-              className="text-sm text-charcoal-500 underline-offset-4 transition hover:text-charcoal hover:underline"
-            >
-              {c.back}
-            </a>
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto max-w-5xl px-4 pb-24 pt-12 sm:px-6">
-        <h1 className="mb-8 font-serif text-4xl leading-[1.08] tracking-tight sm:text-5xl">{c.title}</h1>
-        <AccountPage lead={c.lead} />
-      </div>
-    </main>
-  );
+  await params;
+  // The photo of the sign-in panel: the salt lake, from the place's own photos.
+  const place = PLACE_BY_ID['chott-el-jerid'];
+  const photos = place ? await loadPhotos([place]).catch(() => ({})) : {};
+  const photo = (photos as Record<string, { src: string }[]>)['chott-el-jerid']?.[0]?.src;
+  return <AccountPage photo={photo} />;
 }
